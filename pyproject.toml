@@ -10,7 +10,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["annotated-types>=0.7,<1", "msgspec>=0.23,<1"]
 classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -19,8 +19,14 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.optional-dependencies]
+fastapi = ["fastapi>=0.165.2,<1"]
+pydantic = ["pydantic>=2.9,<3"]
+
 [dependency-groups]
+test = ["httpx>=0.29,<1", "pytest>=9,<10"]
 dev = [
+    { include-group = "test" },
     "build>=1.2,<2",
     "pyright>=1.1.390,<2",
     "ruff>=0.15,<1",
@@ -32,13 +38,19 @@ packages = ["papilio_api"]
 
 [tool.hatch.build.targets.sdist]
 only-include = [
+    "assets",
+    "docs",
     "CONTRIBUTING.md",
     "LICENSE",
     "README.fa.md",
     "README.md",
     "papilio_api",
     "pyproject.toml",
+    "tests",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.ruff]
 target-version = "py311"
@@ -48,6 +60,6 @@ line-length = 100
 select = ["E", "F", "I"]
 
 [tool.pyright]
-include = ["papilio_api"]
+include = ["papilio_api", "tests"]
 pythonVersion = "3.11"
 typeCheckingMode = "strict"

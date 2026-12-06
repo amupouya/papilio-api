@@ -29,12 +29,12 @@ jobs:
       - name: Install development tools
         run: |
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev
+          python -m pip install --group dev '.[fastapi]'
       - name: Check style and types
         run: |
           python -m ruff check .
           python -m ruff format --check .
-          python -m pyright
+          python -m pyright --pythonpath "$(command -v python)"
       - name: Build and verify distributions
         run: |
           python -m build
@@ -43,5 +43,14 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/papilio-api"
           python_bin="$RUNNER_TEMP/papilio-api/bin/python"
-          "$python_bin" -m pip install --no-index dist/*.whl
-          "$python_bin" -I -c 'import papilio_api; print(papilio_api.__name__)'
+          wheels=(dist/*.whl)
+          "$python_bin" -m pip install "${wheels[0]}"
+          "$python_bin" -I -c 'from importlib.util import find_spec; from papilio_api import val; assert find_spec("fastapi") is None'
+      - name: Test the wheel with FastAPI
+        run: |
+          python_bin="$RUNNER_TEMP/papilio-api/bin/python"
+          "$python_bin" -m pip install --upgrade 'pip>=25.1'
+          wheels=(dist/*.whl)
+          "$python_bin" -m pip install --group test "${wheels[0]}[fastapi]"
+          cd "$RUNNER_TEMP"
+          "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests"
