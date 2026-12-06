@@ -1,7 +1,17 @@
 import httpx
 import pytest
 
-from papilio_api.fastapi import BaseIn, BaseQry, Controller, FastAPI, Field, Query, get, post
+from papilio_api.fastapi import (
+    BaseIn,
+    BaseQry,
+    Controller,
+    FastAPI,
+    Field,
+    FilterQuery,
+    Query,
+    get,
+    post,
+)
 from papilio_api.val import pydantic as val
 
 
@@ -18,6 +28,12 @@ class StrictQry(BaseQry, extra="forbid"):
     team: str = Field(alias="team-name")
 
 
+class ProductsQry(BaseQry):
+    page: int = 1
+    ids: list[val.Id] = []
+    filters: dict[str, str | list[str]] = FilterQuery(alias="filter")
+
+
 class Reports(Controller):
     @get("/reports")
     async def reports(self, params: ReportsQry = Query()) -> ReportsQry:
@@ -30,6 +46,12 @@ class Reports(Controller):
     @post("/reports")
     async def create(self, data: ReportIn) -> ReportIn:
         return data
+
+
+class Products(Controller):
+    @get("/products")
+    async def products(self, params: ProductsQry = Query()) -> ProductsQry:
+        return params
 
 
 @pytest.mark.anyio
@@ -64,3 +86,35 @@ async def test_native_inputs_keep_explicit_aliases_and_the_model_extra_policy() 
     assert extra.status_code == 422
     assert extra.json()["detail"][0]["loc"] == ["query", "unused"]
     assert (body.status_code, body.json()) == (200, {"id": 5})
+
+
+@pytest.mark.anyio
+async def test_filter_query_decodes_brackets_inside_the_query_model() -> None:
+    app = FastAPI(controllers=[Products])
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get(
+            "/products",
+            params=[
+                ("page", "2"),
+                ("ids", "1"),
+                ("ids", "3"),
+                ("filter[color][]", "blue"),
+                ("filter[color][]", "black"),
+                ("filter[size]", "42"),
+                ("filter[finish]", "red+blue%26"),
+                ("unused[attribute]", "ignored"),
+            ],
+        )
+        empty = await client.get("/products")
+        invalid = await client.get("/products", params={"filter[color][nested]": "blue"})
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "page": 2,
+        "ids": [1, 3],
+        "filters": {"color": ["blue", "black"], "size": "42", "finish": "red+blue%26"},
+    }
+    assert (empty.status_code, empty.json()) == (200, {"page": 1, "ids": [], "filters": {}})
+    assert invalid.status_code == 422
+    assert invalid.json()["detail"][0]["loc"][:3] == ["query", "filter", "color"]
