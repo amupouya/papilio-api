@@ -20,7 +20,7 @@ Save this as `reports.py`.
 ```python
 from dataclasses import dataclass
 
-from papilio_api import val
+from papilio_api.val import pydantic as val
 from papilio_api.errors import NotFound
 from papilio_api.fastapi import Controller, get, query
 

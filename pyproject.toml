@@ -10,7 +10,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-dependencies = ["annotated-types>=0.7,<1", "msgspec>=0.23,<1"]
+dependencies = []
 classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -21,6 +21,7 @@ classifiers = [
 
 [project.optional-dependencies]
 fastapi = ["fastapi>=0.165.2,<1"]
+msgspec = ["msgspec>=0.23,<1"]
 pydantic = ["pydantic>=2.9,<3"]
 
 [dependency-groups]

@@ -29,7 +29,7 @@ jobs:
       - name: Install development tools
         run: |
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev '.[fastapi]'
+          python -m pip install --group dev '.[fastapi,msgspec]'
       - name: Check style and types
         run: |
           python -m ruff check .
@@ -44,13 +44,23 @@ jobs:
           python -m venv "$RUNNER_TEMP/papilio-api"
           python_bin="$RUNNER_TEMP/papilio-api/bin/python"
           wheels=(dist/*.whl)
-          "$python_bin" -m pip install "${wheels[0]}"
-          "$python_bin" -I -c 'from importlib.util import find_spec; from papilio_api import val; assert find_spec("fastapi") is None'
-      - name: Test the wheel with FastAPI
+          "$python_bin" -m pip install --no-index "${wheels[0]}"
+          "$python_bin" -I -c 'from importlib.util import find_spec; import papilio_api.val; assert all(find_spec(name) is None for name in ("fastapi", "pydantic", "msgspec"))'
+      - name: Verify the validation extras independently
+        run: |
+          python -m venv "$RUNNER_TEMP/papilio-msgspec"
+          pydantic_python="$RUNNER_TEMP/papilio-api/bin/python"
+          msgspec_python="$RUNNER_TEMP/papilio-msgspec/bin/python"
+          wheels=(dist/*.whl)
+          "$pydantic_python" -m pip install "${wheels[0]}[pydantic]"
+          "$msgspec_python" -m pip install "${wheels[0]}[msgspec]"
+          "$pydantic_python" -I -c 'from importlib.util import find_spec; from papilio_api.val.pydantic import Int; assert find_spec("msgspec") is None'
+          "$msgspec_python" -I -c 'from importlib.util import find_spec; from papilio_api.val.msgspec import Int; assert find_spec("pydantic") is None'
+      - name: Test the wheel with the API adapters
         run: |
           python_bin="$RUNNER_TEMP/papilio-api/bin/python"
           "$python_bin" -m pip install --upgrade 'pip>=25.1'
           wheels=(dist/*.whl)
-          "$python_bin" -m pip install --group test "${wheels[0]}[fastapi]"
+          "$python_bin" -m pip install --group test "${wheels[0]}[fastapi,msgspec]"
           cd "$RUNNER_TEMP"
           "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests"

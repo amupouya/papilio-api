@@ -3,8 +3,8 @@ from dataclasses import dataclass
 import httpx
 import pytest
 
-from papilio_api import val
 from papilio_api.fastapi import Controller, FastAPI, Router, get, post, query
+from papilio_api.val import pydantic as val
 
 
 @dataclass

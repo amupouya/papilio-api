@@ -7,7 +7,7 @@ Use Python 3.11 through 3.14. Run these commands from the repository root.
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install --upgrade 'pip>=25.1'
-.venv/bin/python -m pip install --group dev '.[fastapi]'
+.venv/bin/python -m pip install --group dev '.[fastapi,msgspec]'
 ```
 
 ## Verify a change
@@ -27,7 +27,7 @@ path printed by the build.
 ```bash
 wheel_env="$(mktemp -d)"
 python3 -m venv "$wheel_env"
-"$wheel_env/bin/python" -m pip install "<wheel>"
+"$wheel_env/bin/python" -m pip install --no-index "<wheel>"
 "$wheel_env/bin/python" -I -c 'import papilio_api; print(papilio_api.__name__)'
 ```
 
