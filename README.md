@@ -1,3 +1,10 @@
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.webp">
+    <img src="assets/logo-light.webp" width="540" alt="Papilio API">
+  </picture>
+</div>
+
 # Papilio API
 
 [English](README.md) · [فارسی](README.fa.md)
@@ -9,8 +16,11 @@ their selected framework.
 
 ## Project status
 
-The package foundation is available in this repository. Framework integrations
-are in design. See [Contributing](CONTRIBUTING.md) to build the foundation and
-verify the installed package locally.
+The FastAPI adapter is available in the development checkout. Follow the
+[FastAPI quickstart](docs/fastapi/README.md) to install the wheel, register a
+controller, and run the example. Litestar and Robyn integrations are in design.
+
+Learn about [validation types](docs/validation.md) and [HTTP errors](docs/errors.md).
+See [Contributing](CONTRIBUTING.md) for local checks.
 
 [MIT License](LICENSE)
