@@ -13,7 +13,7 @@ try:
         UploadFile,
     )
     from fastapi import FastAPI as NativeFastAPI
-    from fastapi.responses import JSONResponse
+    from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
     from fastapi.routing import APIRoute
 except ModuleNotFoundError as error:
     if error.name != "fastapi":
@@ -30,6 +30,7 @@ __all__ = [
     "Cookie",
     "Depends",
     "File",
+    "FileResponse",
     "Form",
     "Header",
     "JSONResponse",
@@ -37,5 +38,6 @@ __all__ = [
     "Path",
     "Query",
     "Request",
+    "StreamingResponse",
     "UploadFile",
 ]
