@@ -1,5 +1,16 @@
 try:
-    from fastapi import APIRouter, Query, Request
+    from fastapi import (
+        APIRouter,
+        Body,
+        Cookie,
+        File,
+        Form,
+        Header,
+        Path,
+        Query,
+        Request,
+        UploadFile,
+    )
     from fastapi import FastAPI as NativeFastAPI
     from fastapi.responses import JSONResponse
     from fastapi.routing import APIRoute
@@ -11,4 +22,18 @@ except ModuleNotFoundError as error:
         name=error.name,
     ) from error
 
-__all__ = ["APIRoute", "APIRouter", "JSONResponse", "NativeFastAPI", "Query", "Request"]
+__all__ = [
+    "APIRoute",
+    "APIRouter",
+    "Body",
+    "Cookie",
+    "File",
+    "Form",
+    "Header",
+    "JSONResponse",
+    "NativeFastAPI",
+    "Path",
+    "Query",
+    "Request",
+    "UploadFile",
+]

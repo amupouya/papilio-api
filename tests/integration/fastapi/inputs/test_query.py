@@ -2,6 +2,7 @@ import httpx
 import pytest
 
 from papilio_api.fastapi import BaseIn, BaseQry, Controller, FastAPI, Field, Query, get, post
+from papilio_api.fastapi.inputs import ConfigDict
 from papilio_api.val import pydantic as val
 
 
@@ -14,7 +15,9 @@ class ReportsQry(BaseQry):
     per_page: val.PerPage = 20
 
 
-class StrictQry(BaseQry, extra="forbid"):
+class StrictQry(BaseQry):
+    model_config = ConfigDict(extra="forbid")
+
     team: str = Field(alias="team-name")
 
 
