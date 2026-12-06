@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling>=1.32,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "papilio-api"
+version = "0.1.0.dev0"
+description = "Typed HTTP API tools for modular Python applications"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = []
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Typing :: Typed",
+]
+
+[dependency-groups]
+dev = [
+    "build>=1.2,<2",
+    "pyright>=1.1.390,<2",
+    "ruff>=0.15,<1",
+    "twine>=6,<8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["papilio_api"]
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "README.fa.md",
+    "README.md",
+    "papilio_api",
+    "pyproject.toml",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.pyright]
+include = ["papilio_api"]
+pythonVersion = "3.11"
+typeCheckingMode = "strict"
