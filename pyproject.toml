@@ -20,7 +20,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-fastapi = ["fastapi>=0.165.2,<1", "qs-codec>=1.6.3,<2"]
+fastapi = ["fastapi>=0.165.2,<1"]
 msgspec = ["msgspec>=0.23,<1"]
 pydantic = ["pydantic>=2.9,<3"]
 
