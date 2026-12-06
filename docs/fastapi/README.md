@@ -83,3 +83,5 @@ curl -i -X QUERY http://127.0.0.1:8000/reports/search \
 Visit `/docs` for the GET route. QUERY defaults to omission from generated
 OpenAPI because FastAPI 0.165.2 generates an OpenAPI 3.1 schema without the
 QUERY request body. The route can be called directly over HTTP.
+
+See [query models](query.md) for typed URL parameters and repeated keys.
