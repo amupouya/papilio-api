@@ -13,14 +13,17 @@ def FilterQuery(group: str = "filters") -> Any:
     """Read bracketed keys for one query group before model validation."""
     prefix = f"{group}["
 
+    def belongs_to_group(key: str) -> bool:
+        return key == group or key.startswith(prefix)
+
     def decode_group(values: dict[str, object]) -> dict[str, object]:
-        filters: dict[str, object] = {}
-        params: dict[str, object] = {}
-        for key, value in values.items():
-            target = filters if key == group or key.startswith(prefix) else params
-            target[key] = value
-        if not filters:
+        keys = tuple(filter(belongs_to_group, values))
+        if not keys:
             return values
+
+        params = values.copy()
+        group_values = map(params.pop, keys)
+        filters = dict(zip(keys, group_values, strict=True))
         params.update(decode(filters, _OPTIONS))
         return params
 
