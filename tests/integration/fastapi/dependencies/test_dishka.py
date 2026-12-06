@@ -1,0 +1,120 @@
+from collections.abc import AsyncGenerator, AsyncIterator, Iterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+
+import httpx
+import pytest
+from dishka import Provider, Scope, make_async_container, make_container
+
+from papilio_api.errors import Conflict
+from papilio_api.fastapi import Controller, FastAPI, get, problem_handlers
+from papilio_api.fastapi.dependencies.dishka import (
+    DishkaRoute,
+    DishkaSyncRoute,
+    FromDishka,
+    setup_dishka,
+)
+from papilio_api.fastapi.files import StreamingResponse
+
+
+@dataclass
+class Session:
+    closed: bool = False
+
+
+class ReportProvider(Provider):
+    def __init__(self) -> None:
+        super().__init__()
+        self.sessions: list[Session] = []
+        self.provide(self.session, scope=Scope.REQUEST)
+
+    async def session(self) -> AsyncIterator[Session]:
+        session = Session()
+        self.sessions.append(session)
+        try:
+            yield session
+        finally:
+            session.closed = True
+
+
+class Reports(Controller):
+    route_class = DishkaRoute
+
+    @get("/stream")
+    async def stream(self, session: FromDishka[Session]) -> StreamingResponse:
+        async def chunks() -> AsyncIterator[bytes]:
+            assert not session.closed
+            yield b"report"
+
+        return StreamingResponse(chunks())
+
+    @get("/conflict")
+    async def fail(self, session: FromDishka[Session]) -> None:
+        assert not session.closed
+        raise Conflict("Report already exists.")
+
+
+@pytest.mark.anyio
+async def test_dishka_keeps_request_scope_open_for_streams_and_closes_it_on_errors() -> None:
+    provider = ReportProvider()
+    container = make_async_container(provider)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
+        try:
+            yield
+        finally:
+            await container.close()
+
+    handlers = problem_handlers()
+    app = FastAPI(controllers=[Reports], lifespan=lifespan, exception_handlers=handlers)
+    setup_dishka(container, app)
+    transport = httpx.ASGITransport(app=app)
+
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            streamed = await client.get("/stream")
+            failed = await client.get("/conflict")
+
+    assert (streamed.status_code, streamed.content) == (200, b"report")
+    assert failed.status_code == 409
+    assert len(provider.sessions) == 2
+    assert provider.sessions[0].closed and provider.sessions[1].closed
+
+
+class SyncReportProvider(Provider):
+    def __init__(self) -> None:
+        super().__init__()
+        self.session = Session()
+        self.provide(self.open_session, scope=Scope.REQUEST)
+
+    def open_session(self) -> Iterator[Session]:
+        try:
+            yield self.session
+        finally:
+            self.session.closed = True
+
+
+class SyncReports(Controller):
+    route_class = DishkaSyncRoute
+
+    @get("/reports")
+    def reports(self, session: FromDishka[Session]) -> dict[str, bool]:
+        return {"closed": session.closed}
+
+
+@pytest.mark.anyio
+async def test_dishka_sync_route_uses_the_native_sync_container() -> None:
+    provider = SyncReportProvider()
+    container = make_container(provider)
+    app = FastAPI(controllers=[SyncReports])
+    setup_dishka(container, app)
+    transport = httpx.ASGITransport(app=app)
+    try:
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.get("/reports")
+    finally:
+        container.close()
+
+    assert (response.status_code, response.json()) == (200, {"closed": False})
+    assert provider.session.closed

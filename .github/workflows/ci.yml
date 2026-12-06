@@ -29,7 +29,7 @@ jobs:
       - name: Install development tools
         run: |
           python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev '.[fastapi,msgspec]'
+          python -m pip install --group dev '.[fastapi-cli,fastapi-dishka,msgspec]'
       - name: Check style and types
         run: |
           python -m ruff check .
@@ -61,6 +61,8 @@ jobs:
           python_bin="$RUNNER_TEMP/papilio-api/bin/python"
           "$python_bin" -m pip install --upgrade 'pip>=25.1'
           wheels=(dist/*.whl)
-          "$python_bin" -m pip install --group test "${wheels[0]}[fastapi,msgspec]"
+          "$python_bin" -m pip install --group test "${wheels[0]}[fastapi-cli,fastapi-dishka,msgspec]"
           cd "$RUNNER_TEMP"
           "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests"
+          "$RUNNER_TEMP/papilio-api/bin/papilio-fastapi" --version
+          "$RUNNER_TEMP/papilio-api/bin/papilio-fastapi" dev --help

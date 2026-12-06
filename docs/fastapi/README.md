@@ -112,3 +112,6 @@ FastAPI resolves the dependency and returns `"summary"` as JSON.
 Use `Request` from `papilio_api.fastapi.inputs` to consume a raw request body
 with `async for chunk in request.stream()`. Use `UploadFile` for files sent
 as multipart form data.
+
+Continue with [file streaming](files.md), [Dishka injection](dishka.md), or
+the [Papilio FastAPI CLI](cli.md).
