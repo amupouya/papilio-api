@@ -1,6 +1,6 @@
 from pydantic import ConfigDict, Field
 
-from .._native import Body, Cookie, File, Form, Header, Path, Query, UploadFile
+from .._native import Body, Cookie, File, Form, Header, Path, Query, Request, UploadFile
 from ._models import BaseIn, BaseQry
 
 __all__ = [
@@ -15,5 +15,6 @@ __all__ = [
     "Header",
     "Path",
     "Query",
+    "Request",
     "UploadFile",
 ]

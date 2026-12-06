@@ -85,3 +85,30 @@ OpenAPI because FastAPI 0.165.2 generates an OpenAPI 3.1 schema without the
 QUERY request body. The route can be called directly over HTTP.
 
 See [query models](query.md) for typed URL parameters and repeated keys.
+
+## Dependencies and request streams
+
+Use the native `Depends` marker on controller parameters. Add this controller to
+the app's `controllers` list to serve `GET /reports/format/default`.
+
+```python
+from typing import Annotated
+
+from papilio_api.fastapi import Controller, Depends, get
+
+
+def report_format() -> str:
+    return "summary"
+
+
+class FormatController(Controller):
+    @get("/reports/format/default")
+    async def default_format(self, name: Annotated[str, Depends(report_format)]) -> str:
+        return name
+```
+
+FastAPI resolves the dependency and returns `"summary"` as JSON.
+
+Use `Request` from `papilio_api.fastapi.inputs` to consume a raw request body
+with `async for chunk in request.stream()`. Use `UploadFile` for files sent
+as multipart form data.
