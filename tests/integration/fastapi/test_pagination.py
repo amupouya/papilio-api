@@ -7,6 +7,7 @@ import pytest
 from papilio_api.fastapi import Controller, FastAPI, get
 from papilio_api.fastapi.inputs import Field, Query, Request
 from papilio_api.fastapi.pagination import PageMeta, PageQry, page_result
+from papilio_api.fastapi.testing import assert_page
 from papilio_api.pagination import CursorMeta, PagerMeta
 from papilio_api.responses.pydantic import Page
 
@@ -62,21 +63,16 @@ async def test_page_query_and_links_keep_sort_and_repeated_filters() -> None:
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         first = await client.get("/reports?per_page=1&tag=api&tag=jobs&sort=-name&unused=1")
-        assert first.status_code == 200
-        assert first.json()["data"] == ["jobs"]
-        assert first.json()["meta"]["pager"] == {
-            "total_items": 2,
-            "total_pages": 2,
-            "has_prev": False,
-            "has_next": True,
-        }
-        first_links = first.json()["meta"]["links"]
-        assert first_links == {
-            "prev": None,
-            "next": "http://test/reports?per_page=1&tag=api&tag=jobs&sort=-name&unused=1&page=2",
-        }
+        page = assert_page(first, Page[str, PageMeta])
+        assert page.data == ["jobs"]
+        assert page.meta.pager == PagerMeta(2, 2, False, True)
+        assert page.meta.links.prev is None
+        next_link = page.meta.links.next
+        assert next_link == (
+            "http://test/reports?per_page=1&tag=api&tag=jobs&sort=-name&unused=1&page=2"
+        )
 
-        last = await client.get(first_links["next"])
+        last = await client.get(next_link)
         empty = await client.get("/reports")
         invalid = await client.get("/reports?page=0&per_page=101&sort=unknown")
 
