@@ -8,7 +8,7 @@
   <p>بر پایهٔ <a href="https://fastapi.tiangolo.com/">FastAPI</a> و <a href="https://litestar.dev/">Litestar</a></p>
   <p>
     <a href="https://pypi.org/project/papilio-api/"><img alt="نسخهٔ منتشرشده در PyPI" src="https://img.shields.io/pypi/v/papilio-api?color=A600E8"></a>
-    <a href="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml"><img alt="وضعیت CI روی main" src="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
+    <a href="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml"><img alt="وضعیت CI روی main" src="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml/badge.svg?event=push"></a>
     <a href="https://pypi.org/project/papilio-api/"><img alt="Python 3.11–3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?logo=python&amp;logoColor=white"></a>
     <a href="https://github.com/amupouya/papilio-api/blob/main/LICENSE"><img alt="مجوز MIT" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
   </p>
