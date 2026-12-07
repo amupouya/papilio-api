@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from papilio_api.fastapi import FastAPI
-from papilio_api.fastapi.conditional import conditional_read, require_match
+from papilio_api.fastapi.conditional import ConditionalRead, IfMatch
 from papilio_api.fastapi.inputs import Request
 from papilio_api.fastapi.responses import Response
 
@@ -31,11 +31,13 @@ def _app(*, required: bool = False) -> tuple[FastAPI, _Record]:
 
     @app.get("/report", response_model=Report, responses={304: {"description": "Not modified"}})
     @app.head("/report", response_model=Report, include_in_schema=False)
-    async def read(request: Request, response: Response) -> Report | Response:
+    async def read(
+        request: Request, response: Response, cache: ConditionalRead
+    ) -> Report | Response:
         response.headers["Vary"] = "Accept-Language"
         response.headers["Cache-Control"] = "no-cache"
         cache_control = "private, max-age=0" if request.method == "GET" else None
-        cached = conditional_read(request, response, record.etag, cache_control=cache_control)
+        cached = cache(record.etag, cache_control=cache_control)
         if cached is not None:
             return cached
 
@@ -43,8 +45,8 @@ def _app(*, required: bool = False) -> tuple[FastAPI, _Record]:
         return Report(title=record.title)
 
     @app.patch("/report")
-    async def update(data: Report, request: Request, response: Response) -> Report:
-        require_match(request, record.etag, required=required)
+    async def update(data: Report, match: IfMatch, response: Response) -> Report:
+        match.require(record.etag, required=required)
         record.title = data.title
         record.version += 1
         response.headers["ETag"] = record.etag

@@ -11,8 +11,7 @@ Save this example as `app.py`. It keeps one report in memory in one process.
 from dataclasses import dataclass
 
 from papilio_api.fastapi import FastAPI
-from papilio_api.fastapi.conditional import conditional_read, require_match
-from papilio_api.fastapi.inputs import Request
+from papilio_api.fastapi.conditional import ConditionalRead, IfMatch
 from papilio_api.fastapi.responses import Response
 
 
@@ -36,16 +35,16 @@ record = StoredReport()
 
 
 @app.get("/report", response_model=Report, responses={304: {"description": "Not modified"}})
-async def read_report(request: Request, response: Response) -> Report | Response:
-    cached = conditional_read(request, response, record.etag, cache_control="private, max-age=0")
+async def read_report(cache: ConditionalRead) -> Report | Response:
+    cached = cache(record.etag, cache_control="private, max-age=0")
     if cached is not None:
         return cached
     return Report(title=record.title)
 
 
 @app.patch("/report")
-async def edit_report(report: Report, request: Request, response: Response) -> Report:
-    require_match(request, record.etag, required=True)
+async def edit_report(report: Report, match: IfMatch, response: Response) -> Report:
+    match.require(record.etag, required=True)
     record.title = report.title
     record.version += 1
     response.headers["ETag"] = record.etag
@@ -70,15 +69,18 @@ an empty `304` with the same ETag and cache policy. The third updates the
 report and returns `ETag: "report-2"`. The fourth returns `412` and the title
 stays `Weekly`.
 
-- `conditional_read()` sets the ETag and an optional cache policy on the
-  response. Call it before building the body. A matching GET or HEAD returns an
-  empty `304` with the response headers. Omit `cache_control` to keep the policy
-  already set by the route or a dependency. For custom responses,
-  `not_modified()` exposes the weak ETag comparison on its own.
-- `require_match()` uses strong ETag comparison. Pass `required=True` to
+- `ConditionalRead` sets the ETag and an optional cache policy on the
+  response. Call it before building the body. A matching GET or HEAD returns
+  an empty `304` with the response headers. Omit `cache_control` to keep the
+  policy already set by the route or a dependency.
+- `IfMatch.require()` uses strong ETag comparison. Pass `required=True` to
   return `428` when the header is missing. The default allows an ordinary
   write when the client omits the header. `If-Match: *` checks that the
   representation exists, so use a specific strong ETag to guard a revision.
+
+Routes that already work with `Request` or `Response` can call
+`conditional_read()` and `require_match()` directly. For a custom response,
+`not_modified()` exposes the weak ETag comparison on its own.
 
 For durable data, check the current version and apply the update in one
 atomic operation in the service. Derive the new ETag from the version that
