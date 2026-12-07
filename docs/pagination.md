@@ -58,3 +58,6 @@ The route returns HTTP 200 and FastAPI includes the metadata in its OpenAPI sche
 ```json
 {"reports":["daily"],"pager":{"total_items":2,"total_pages":2,"has_prev":false,"has_next":true}}
 ```
+
+Use the [JSON response models](responses.md) for a reusable `data` and `meta`
+shape with this pager or your own metadata type.

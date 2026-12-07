@@ -113,5 +113,5 @@ Use `Request` from `papilio_api.fastapi.inputs` to consume a raw request body
 with `async for chunk in request.stream()`. Use `UploadFile` for files sent
 as multipart form data.
 
-Continue with [pagination metadata](../pagination.md), [file streaming](files.md),
-[Dishka injection](dishka.md), or the [Papilio FastAPI CLI](cli.md).
+Continue with [JSON responses](../responses.md), [pagination metadata](../pagination.md),
+[file streaming](files.md), [Dishka injection](dishka.md), or the [Papilio FastAPI CLI](cli.md).
