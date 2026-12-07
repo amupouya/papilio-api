@@ -1,26 +1,8 @@
 from collections.abc import Mapping
 from http import HTTPStatus
-from typing import ClassVar, NotRequired, TypedDict
+from typing import ClassVar
 
-
-class ValidationIssueDetails(TypedDict):
-    """Public location and message for one failed input rule."""
-
-    location: tuple[str | int, ...]
-    detail: str
-    code: NotRequired[str]
-
-
-class ProblemDetails(TypedDict):
-    """HTTP error representation and optional Papilio extensions."""
-
-    type: str
-    title: str
-    status: int
-    detail: str
-    instance: NotRequired[str]
-    code: NotRequired[str]
-    errors: NotRequired[list[ValidationIssueDetails]]
+from ..responses import Error
 
 
 class HTTPError(Exception):
@@ -44,9 +26,9 @@ class HTTPError(Exception):
         self.headers = headers
         super().__init__(self.detail)
 
-    def to_problem(self) -> ProblemDetails:
+    def to_problem(self) -> Error:
         """Return the RFC 9457 representation of this error."""
-        problem: ProblemDetails = {
+        problem: Error = {
             "type": self.problem_type,
             "title": self.status_code.phrase,
             "status": self.status_code.value,

@@ -1,0 +1,21 @@
+from typing import NotRequired, TypedDict
+
+
+class ValidationIssueDetails(TypedDict):
+    """Public location and message for one failed input rule."""
+
+    location: tuple[str | int, ...]
+    detail: str
+    code: NotRequired[str]
+
+
+class Error(TypedDict):
+    """An RFC 9457 error body with optional application codes and validation issues."""
+
+    type: str
+    title: str
+    status: int
+    detail: str
+    instance: NotRequired[str]
+    code: NotRequired[str]
+    errors: NotRequired[list[ValidationIssueDetails]]

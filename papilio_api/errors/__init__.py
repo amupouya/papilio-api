@@ -1,3 +1,4 @@
+from ..responses import Error as ProblemDetails
 from ._client import (
     BadRequest,
     Conflict,
@@ -12,7 +13,7 @@ from ._client import (
     Unauthorized,
     UnsupportedMediaType,
 )
-from ._http import HTTPError, ProblemDetails
+from ._http import HTTPError
 from ._server import BadGateway, GatewayTimeout, InternalServerError, ServiceUnavailable
 from ._validation import InvalidInput, ValidationIssue
 

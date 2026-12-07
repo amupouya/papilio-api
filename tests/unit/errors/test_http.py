@@ -4,14 +4,18 @@ from papilio_api.errors import (
     InvalidInput,
     MethodNotAllowed,
     NotFound,
+    ProblemDetails,
     TooManyRequests,
     Unauthorized,
     ValidationIssue,
 )
+from papilio_api.responses import Error
 
 
 def test_not_found_has_a_standard_title_and_can_keep_an_empty_detail() -> None:
-    assert NotFound().to_problem() == {
+    assert ProblemDetails is Error
+    error: Error = NotFound().to_problem()
+    assert error == {
         "type": "about:blank",
         "title": "Not Found",
         "status": 404,

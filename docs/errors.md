@@ -14,7 +14,9 @@ invalid = InvalidInput([issue])
 ```
 
 Raise these exceptions at the application boundary. `missing` produces HTTP
-404 and an `application/problem+json` response.
+404 and an `application/problem+json` response with the `Error` shape from
+`papilio_api.responses`. The `papilio_api.errors.ProblemDetails` import remains
+an alias for the same type.
 
 ```json
 {
