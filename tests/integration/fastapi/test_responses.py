@@ -1,3 +1,5 @@
+import json
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
 import httpx
@@ -5,7 +7,8 @@ import pytest
 from pydantic import BaseModel
 
 from papilio_api.errors import NotFoundError
-from papilio_api.fastapi import Controller, FastAPI, get, problem_handlers
+from papilio_api.fastapi import Controller, FastAPI, delete, get, post, problem_handlers
+from papilio_api.fastapi.responses import EventSourceResponse, Location, ServerSentEvent
 from papilio_api.pagination import PagerMeta
 from papilio_api.responses.pydantic import Page, Result, ResultMeta
 
@@ -111,3 +114,73 @@ async def test_error_from_a_result_route_keeps_problem_details() -> None:
         "detail": "Report was not found.",
         "code": "report_not_found",
     }
+
+
+class ReportOperations(Controller):
+    path = "/reports"
+
+    @get("/{report_id}", name="reports:detail")
+    async def detail(self, report_id: int) -> ReportResult:
+        return ReportResult(data=ReportOut(id=report_id))
+
+    @post(
+        "",
+        status_code=201,
+        responses={201: {"headers": {"Location": {"schema": {"type": "string"}}}}},
+    )
+    async def create(self, location: Location) -> ReportResult:
+        report = ReportOut(id=42)
+        location.to("reports:detail", report_id=report.id)
+        return ReportResult(data=report)
+
+    @post("/jobs", status_code=202)
+    async def submit(self) -> Result[int]:
+        return Result(data=9)
+
+    @delete("/{report_id}", status_code=204)
+    async def remove(self, report_id: int) -> None:
+        return None
+
+
+@pytest.mark.anyio
+async def test_location_preserves_native_response_models_and_status_codes() -> None:
+    app = FastAPI(controllers=[ReportOperations])
+    transport = httpx.ASGITransport(app=app, root_path="/v1")
+    async with httpx.AsyncClient(transport=transport, base_url="http://test/v1") as client:
+        created = await client.post("/reports")
+        assert created.status_code == 201
+        assert created.json() == {"data": {"id": 42}}
+        assert created.headers["location"] == "http://test/v1/reports/42"
+        fetched = await client.get(created.headers["location"])
+        assert (fetched.status_code, fetched.json()) == (200, created.json())
+        accepted = await client.post("/reports/jobs")
+        deleted = await client.delete("/reports/42")
+
+    assert (accepted.status_code, accepted.json()) == (202, {"data": 9})
+    assert "location" not in accepted.headers
+    assert (deleted.status_code, deleted.content) == (204, b"")
+    paths = app.openapi()["paths"]
+    response = paths["/reports"]["post"]["responses"]["201"]
+    assert "application/json" in response["content"]
+    assert "Location" in response["headers"]
+    assert "content" not in paths["/reports/{report_id}"]["delete"]["responses"]["204"]
+
+
+@pytest.mark.anyio
+async def test_controller_yields_native_server_sent_events() -> None:
+    class ReportEvents(Controller):
+        @get("/reports/events", response_class=EventSourceResponse)
+        async def events(self) -> AsyncIterator[ServerSentEvent]:
+            yield ServerSentEvent(event="report", data={"id": 42})
+
+    app = FastAPI(controllers=[ReportEvents])
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get("/reports/events")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    event, data, end = response.text.splitlines()
+    assert event == "event: report" and end == ""
+    assert data.startswith("data: ")
+    assert json.loads(data.removeprefix("data: ")) == {"id": 42}

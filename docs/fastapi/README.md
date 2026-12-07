@@ -49,8 +49,9 @@ class ReportsController(Controller):
 
 The app creates the controller when it registers the class. Store per-request
 data in method arguments and FastAPI dependencies. The route decorators accept
-native FastAPI options. Use `api_route` to declare other HTTP methods and
-`Router.query` to add QUERY handlers to a standalone router.
+native FastAPI options. Use `head` and `options` for explicit HEAD and OPTIONS
+routes, `api_route` for any other method, and `Router.query` to add QUERY
+handlers to a standalone router.
 
 ## Compose and run
 
@@ -113,7 +114,8 @@ Use `Request` from `papilio_api.fastapi.inputs` to consume a raw request body
 with `async for chunk in request.stream()`. Use `UploadFile` for files sent
 as multipart form data.
 
-Continue with [JSON responses](../responses.md), [pagination metadata](../pagination.md),
+Continue with [FastAPI responses](responses.md), [JSON response models](../responses.md),
+[pagination metadata](../pagination.md),
 [file streaming](files.md), [request logging](logging.md), [request IDs](request-id.md),
 [request validation and write routes](validation.md), [OpenAPI error responses](openapi.md),
 [middleware](middleware.md), [authentication](authentication.md), [authorization](authorization.md),

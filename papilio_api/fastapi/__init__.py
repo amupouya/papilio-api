@@ -1,7 +1,20 @@
 from .dependencies import Depends
 from .errors import problem_handlers
 from .inputs import BaseIn, BaseQry, Field, Query
-from .routing import Controller, FastAPI, Router, api_route, delete, get, patch, post, put, query
+from .routing import (
+    Controller,
+    FastAPI,
+    Router,
+    api_route,
+    delete,
+    get,
+    head,
+    options,
+    patch,
+    post,
+    put,
+    query,
+)
 
 __all__ = [
     "BaseIn",
@@ -15,6 +28,8 @@ __all__ = [
     "api_route",
     "delete",
     "get",
+    "head",
+    "options",
     "patch",
     "post",
     "problem_handlers",

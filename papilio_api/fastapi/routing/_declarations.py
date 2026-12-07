@@ -44,6 +44,20 @@ def get(
     return api_route(path, methods=("GET",), rate_limit=rate_limit, **options)
 
 
+def head(
+    path: str, *, rate_limit: str | None = None, **options: Unpack[RouteOptions]
+) -> Callable[[_Handler], _Handler]:
+    """Declare a HEAD controller method."""
+    return api_route(path, methods=("HEAD",), rate_limit=rate_limit, **options)
+
+
+def options(
+    path: str, *, rate_limit: str | None = None, **options: Unpack[RouteOptions]
+) -> Callable[[_Handler], _Handler]:
+    """Declare an OPTIONS controller method."""
+    return api_route(path, methods=("OPTIONS",), rate_limit=rate_limit, **options)
+
+
 def post(
     path: str, *, rate_limit: str | None = None, **options: Unpack[RouteOptions]
 ) -> Callable[[_Handler], _Handler]:

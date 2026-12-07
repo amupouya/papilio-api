@@ -3,7 +3,8 @@ from dataclasses import dataclass
 import httpx
 import pytest
 
-from papilio_api.fastapi import Controller, FastAPI, Router, get, post, query
+from papilio_api.fastapi import Controller, FastAPI, Router, get, head, options, post, query
+from papilio_api.fastapi.responses import Response
 from papilio_api.val import pydantic as val
 
 
@@ -75,3 +76,29 @@ async def test_standalone_router_accepts_explicit_query_and_keeps_native_mountin
 
     assert (response.status_code, response.json()) == (200, {"id": 1})
     assert wrong_method.status_code == 405
+
+
+@pytest.mark.anyio
+async def test_controller_declares_head_and_options() -> None:
+    class ReportMethods(Controller):
+        @head("/reports/{report_id}")
+        async def report_head(self, report_id: int) -> Response:
+            return Response(headers={"etag": f'"{report_id}"'})
+
+        @options("/reports/{report_id}", status_code=204)
+        async def report_options(self) -> Response:
+            return Response(status_code=204, headers={"allow": "HEAD, OPTIONS"})
+
+    app = FastAPI(controllers=[ReportMethods])
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        metadata = await client.head("/reports/5")
+        methods = await client.options("/reports/5")
+
+    assert (metadata.status_code, metadata.headers["etag"], metadata.content) == (200, '"5"', b"")
+    assert (methods.status_code, methods.headers["allow"], methods.content) == (
+        204,
+        "HEAD, OPTIONS",
+        b"",
+    )
+    assert set(app.openapi()["paths"]["/reports/{report_id}"]) == {"head", "options"}
