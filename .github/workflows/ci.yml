@@ -3,6 +3,12 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified tag to PyPI and GitHub Releases
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -12,7 +18,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  build:
+    name: Build and verify distributions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - run: |
+          python -m pip install --upgrade 'pip>=25.1'
+          python -m pip install --group build
+          python -m build
+          python -m twine check --strict dist/*
+      - name: Verify the tag and release notes
+        if: github.ref_type == 'tag'
+        run: bash scripts/release-notes.sh "$GITHUB_REF_NAME" > release-notes.md
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: github.ref_type == 'tag'
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
   package:
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
@@ -26,20 +64,21 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: ${{ matrix.python-version }}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: distributions
+          path: dist/
       - name: Install development tools
         run: |
           python -m venv .venv
           .venv/bin/python -m pip install --upgrade 'pip>=25.1'
-          .venv/bin/python -m pip install --group dev '.[fastapi-cli,fastapi-cursor,fastapi-dishka,fastapi-rate-limit,litestar-cursor,litestar-dishka]'
+          wheels=(dist/*.whl)
+          .venv/bin/python -m pip install --group dev "${wheels[0]}[fastapi-cli,fastapi-cursor,fastapi-dishka,fastapi-rate-limit,litestar-cursor,litestar-dishka]"
       - name: Check style and types
         run: |
           .venv/bin/python -m ruff check .
           .venv/bin/python -m ruff format --check .
           .venv/bin/pyright
-      - name: Build and verify distributions
-        run: |
-          .venv/bin/python -m build
-          .venv/bin/python -m twine check --strict dist/*
       - name: Verify the base installation
         run: |
           python -m venv "$RUNNER_TEMP/papilio-api"
@@ -78,3 +117,63 @@ jobs:
           "$python_bin" -m pip install --group test "${wheels[0]}[litestar-cursor,litestar-dishka]"
           cd "$RUNNER_TEMP"
           "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/litestar"
+      - name: Verify the Litestar CLI and telemetry extras
+        run: |
+          python_bin="$RUNNER_TEMP/papilio-litestar/bin/python"
+          wheels=(dist/*.whl)
+          "$python_bin" -m pip install "${wheels[0]}[litestar-cli,litestar-telemetry]"
+          "$RUNNER_TEMP/papilio-litestar/bin/litestar" --help
+          "$python_bin" -I -c 'from papilio_api.litestar.telemetry import OpenTelemetryPlugin'
+
+  publish-package:
+    name: Publish to PyPI
+    if: github.event_name == 'workflow_dispatch' && github.ref_type == 'tag' && inputs.publish
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/papilio-api/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+
+  github-release:
+    name: Create GitHub release
+    needs: publish-package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: distributions
+          path: dist/
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: release-notes
+      - name: Publish release notes and distributions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.md
+
+  notify-release:
+    name: Announce the release on Telegram
+    needs: github-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: amupouya/papilio-relay@3032d55048f596b84ecb762ae69e8b38ba94309a
+        with:
+          release-tag: ${{ github.ref_name }}
+          bot-token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          channel: ${{ vars.TELEGRAM_CHANNEL }}
+          projects: ${{ vars.PAPILIO_RELAY_PROJECTS }}

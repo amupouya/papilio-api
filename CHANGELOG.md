@@ -1,0 +1,24 @@
+# Changelog
+
+## 0.1.0
+
+The first public release of Papilio API brings reusable HTTP tools to modular Python applications built on FastAPI or Litestar.
+
+- Keep typed controllers in feature modules and register them at application startup.
+- Use Problem Details for API errors and choose dataclass, Pydantic, or msgspec response models to match your framework.
+- Add offset or protected cursor pagination, conditional requests with ETags, route deprecation, and streaming uploads.
+- Compose request-scoped Dishka dependencies and use native security, middleware, and CLI tools. FastAPI also includes HTTP QUERY routing, request timing, and optional per-route rate limits.
+
+**FastAPI**
+
+```bash
+python -m pip install 'papilio-api[fastapi]' uvicorn
+```
+
+**Litestar**
+
+```bash
+python -m pip install 'papilio-api[litestar]' uvicorn
+```
+
+Requires Python 3.11–3.14. Released under the MIT license by [Pouya](https://github.com/amupouya).
