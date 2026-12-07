@@ -14,12 +14,16 @@ class Controller:
     path: ClassVar[str] = ""
     tags: ClassVar[Sequence[str | Enum]] = ()
     dependencies: ClassVar[Sequence[Dependency]] = ()
+    deprecated: ClassVar[bool | None] = None
     route_class: ClassVar[type[APIRoute]] = APIRoute
     rate_limit: ClassVar[str | None] = None
 
 
 def controller_router(
-    controller_type: type[Controller], *, bind_limit: Callable[[str, str], RateLimit]
+    controller_type: type[Controller],
+    *,
+    bind_limit: Callable[[str, str], RateLimit],
+    route_class: type[APIRoute] | None = None,
 ) -> Router:
     controller = controller_type()
     tags = list(controller.tags)
@@ -27,7 +31,8 @@ def controller_router(
         prefix=controller.path,
         tags=tags,
         dependencies=controller.dependencies,
-        route_class=controller.route_class,
+        deprecated=controller.deprecated,
+        route_class=controller.route_class if route_class is None else route_class,
     )
     scope = f"controller:{controller_type.__module__}.{controller_type.__qualname__}"
     default_limit = None

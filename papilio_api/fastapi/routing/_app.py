@@ -1,7 +1,7 @@
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Unpack
 
-from .._native import NativeFastAPI, Request
+from .._native import APIRoute, NativeFastAPI, Request
 from ..middleware.rate_limit._binding import controller_limit_factory
 from ._controller import Controller, controller_router
 from ._options import AppOptions
@@ -22,9 +22,20 @@ class FastAPI(NativeFastAPI):
         **options: Unpack[AppOptions["FastAPI"]],
     ) -> None:
         super().__init__(**options)
-        bind_limit = controller_limit_factory(
+        self._bind_limit = controller_limit_factory(
             self, strategy=rate_limit_strategy, key=rate_limit_key
         )
         for controller in controllers:
-            router = controller_router(controller, bind_limit=bind_limit)
-            self.include_router(router)
+            self.include_controller(controller)
+
+    def include_controller(
+        self,
+        controller: type[Controller],
+        *,
+        prefix: str = "",
+        deprecated: bool | None = None,
+        route_class: type[APIRoute] | None = None,
+    ) -> None:
+        """Register a controller with optional application-level route settings."""
+        router = controller_router(controller, bind_limit=self._bind_limit, route_class=route_class)
+        self.include_router(router, prefix=prefix, deprecated=deprecated)

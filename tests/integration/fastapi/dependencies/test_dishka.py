@@ -1,6 +1,7 @@
 from collections.abc import AsyncGenerator, AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Annotated
 
 import httpx
@@ -17,6 +18,7 @@ from papilio_api.fastapi.dependencies.dishka import (
     setup_dishka,
 )
 from papilio_api.fastapi.files import StreamingResponse
+from papilio_api.fastapi.lifecycle import deprecated_route
 from papilio_api.fastapi.security import BearerToken
 
 
@@ -58,7 +60,10 @@ class Reports(Controller):
 
 
 @pytest.mark.anyio
-async def test_dishka_keeps_request_scope_open_for_streams_and_closes_it_on_errors() -> None:
+@pytest.mark.parametrize("legacy", [False, True])
+async def test_dishka_keeps_request_scope_open_for_streams_and_closes_it_on_errors(
+    legacy: bool,
+) -> None:
     provider = ReportProvider()
     container = make_async_container(provider)
 
@@ -70,7 +75,12 @@ async def test_dishka_keeps_request_scope_open_for_streams_and_closes_it_on_erro
             await container.close()
 
     handlers = problem_handlers()
-    app = FastAPI(controllers=[Reports], lifespan=lifespan, exception_handlers=handlers)
+    app = FastAPI(lifespan=lifespan, exception_handlers=handlers)
+    if legacy:
+        route_class = deprecated_route(since=datetime(2027, 1, 1, tzinfo=UTC), base=DishkaRoute)
+        app.include_controller(Reports, deprecated=True, route_class=route_class)
+    else:
+        app.include_controller(Reports)
     setup_dishka(container, app)
     transport = httpx.ASGITransport(app=app)
 
@@ -80,6 +90,7 @@ async def test_dishka_keeps_request_scope_open_for_streams_and_closes_it_on_erro
             failed = await client.get("/conflict")
 
     assert (streamed.status_code, streamed.content) == (200, b"report")
+    assert streamed.headers.get("Deprecation") == ("@1798761600" if legacy else None)
     assert failed.status_code == 409
     assert len(provider.sessions) == 2
     assert provider.sessions[0].closed and provider.sessions[1].closed
