@@ -1,3 +1,3 @@
-from ._request_logging import RequestLoggingMiddleware
+from .logging import RequestLoggingMiddleware
 
 __all__ = ["RequestLoggingMiddleware"]
