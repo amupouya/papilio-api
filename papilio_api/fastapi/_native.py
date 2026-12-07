@@ -15,6 +15,7 @@ try:
         UploadFile,
     )
     from fastapi import FastAPI as NativeFastAPI
+    from fastapi.params import Depends as Dependency
     from fastapi.responses import FileResponse, Response, StreamingResponse
     from fastapi.routing import APIRoute
 except ModuleNotFoundError as error:
@@ -30,6 +31,7 @@ __all__ = [
     "APIRouter",
     "Body",
     "Cookie",
+    "Dependency",
     "Depends",
     "File",
     "FileResponse",

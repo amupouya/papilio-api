@@ -8,6 +8,7 @@ from fastapi.security import (
 
 from .._native import Security
 from ._authenticate import authenticate
+from ._authorize import authorize
 from ._credentials import BearerToken
 
 __all__ = [
@@ -19,4 +20,5 @@ __all__ = [
     "HTTPBearer",
     "Security",
     "authenticate",
+    "authorize",
 ]

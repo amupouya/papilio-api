@@ -169,3 +169,6 @@ The first request returns `200` with `{"id":"alice"}`. The second returns `401`
 as `application/problem+json` with the challenge set by the application's
 dependency. Dishka owns the request scope, and the app closes the container
 at shutdown.
+
+Continue with [controller and route authorization](authorization.md) to check
+permissions using the same identity dependency.

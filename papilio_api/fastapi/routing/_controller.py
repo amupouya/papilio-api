@@ -2,7 +2,7 @@ from collections.abc import Callable, Sequence
 from enum import Enum
 from typing import ClassVar
 
-from .._native import APIRoute, Depends
+from .._native import APIRoute, Dependency, Depends
 from ..middleware.rate_limit import RateLimit
 from ._declarations import declared_routes
 from ._router import Router
@@ -13,6 +13,7 @@ class Controller:
 
     path: ClassVar[str] = ""
     tags: ClassVar[Sequence[str | Enum]] = ()
+    dependencies: ClassVar[Sequence[Dependency]] = ()
     route_class: ClassVar[type[APIRoute]] = APIRoute
     rate_limit: ClassVar[str | None] = None
 
@@ -22,7 +23,12 @@ def controller_router(
 ) -> Router:
     controller = controller_type()
     tags = list(controller.tags)
-    router = Router(prefix=controller.path, tags=tags, route_class=controller.route_class)
+    router = Router(
+        prefix=controller.path,
+        tags=tags,
+        dependencies=controller.dependencies,
+        route_class=controller.route_class,
+    )
     scope = f"controller:{controller_type.__module__}.{controller_type.__qualname__}"
     default_limit = None
     if controller.rate_limit is not None:
