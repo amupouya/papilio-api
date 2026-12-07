@@ -11,7 +11,7 @@ Save this example as `app.py`. It keeps one report in memory in one process.
 from dataclasses import dataclass
 
 from papilio_api.fastapi import FastAPI
-from papilio_api.fastapi.conditional import not_modified, require_match
+from papilio_api.fastapi.conditional import conditional_read, require_match
 from papilio_api.fastapi.inputs import Request
 from papilio_api.fastapi.responses import Response
 
@@ -37,11 +37,9 @@ record = StoredReport()
 
 @app.get("/report", response_model=Report, responses={304: {"description": "Not modified"}})
 async def read_report(request: Request, response: Response) -> Report | Response:
-    etag = record.etag
-    response.headers["ETag"] = etag
-    response.headers["Cache-Control"] = "private, max-age=0"
-    if not_modified(request, etag):
-        return Response(status_code=304, headers=response.headers)
+    cached = conditional_read(request, response, record.etag, cache_control="private, max-age=0")
+    if cached is not None:
+        return cached
     return Report(title=record.title)
 
 
@@ -72,8 +70,11 @@ an empty `304` with the same ETag and cache policy. The third updates the
 report and returns `ETag: "report-2"`. The fourth returns `412` and the title
 stays `Weekly`.
 
-- `not_modified()` uses weak ETag comparison for GET and HEAD. Call it before
-  building the body and include the relevant cache headers in the `304`.
+- `conditional_read()` sets the ETag and an optional cache policy on the
+  response. Call it before building the body. A matching GET or HEAD returns an
+  empty `304` with the response headers. Omit `cache_control` to keep the policy
+  already set by the route or a dependency. For custom responses,
+  `not_modified()` exposes the weak ETag comparison on its own.
 - `require_match()` uses strong ETag comparison. Pass `required=True` to
   return `428` when the header is missing. The default allows an ordinary
   write when the client omits the header. `If-Match: *` checks that the

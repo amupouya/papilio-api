@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from papilio_api.fastapi import FastAPI
-from papilio_api.fastapi.conditional import not_modified, require_match
+from papilio_api.fastapi.conditional import conditional_read, require_match
 from papilio_api.fastapi.inputs import Request
 from papilio_api.fastapi.responses import Response
 
@@ -32,11 +32,12 @@ def _app(*, required: bool = False) -> tuple[FastAPI, _Record]:
     @app.get("/report", response_model=Report, responses={304: {"description": "Not modified"}})
     @app.head("/report", response_model=Report, include_in_schema=False)
     async def read(request: Request, response: Response) -> Report | Response:
-        etag = record.etag
-        response.headers["ETag"] = etag
-        response.headers["Cache-Control"] = "private, max-age=0"
-        if not_modified(request, etag):
-            return Response(status_code=304, headers=response.headers)
+        response.headers["Vary"] = "Accept-Language"
+        response.headers["Cache-Control"] = "no-cache"
+        cache_control = "private, max-age=0" if request.method == "GET" else None
+        cached = conditional_read(request, response, record.etag, cache_control=cache_control)
+        if cached is not None:
+            return cached
 
         record.reads += 1
         return Report(title=record.title)
@@ -60,6 +61,7 @@ async def test_conditional_read_preserves_headers_without_building_the_body() ->
         first = await client.get("/report")
         assert (first.status_code, first.json()) == (200, {"title": "Daily"})
         etag = first.headers["etag"]
+        assert first.headers["cache-control"] == "private, max-age=0"
 
         cached = await client.get(
             "/report", headers=[("If-None-Match", '"older"'), ("If-None-Match", f"W/{etag}")]
@@ -71,7 +73,9 @@ async def test_conditional_read_preserves_headers_without_building_the_body() ->
     for response in (cached, head):
         assert (response.status_code, response.content) == (304, b"")
         assert response.headers["etag"] == etag
-        assert response.headers["cache-control"] == "private, max-age=0"
+        assert response.headers["vary"] == "Accept-Language"
+    assert cached.headers["cache-control"] == "private, max-age=0"
+    assert head.headers["cache-control"] == "no-cache"
     assert unrelated.status_code == 200 and record.reads == 2
     assert "content" not in app.openapi()["paths"]["/report"]["get"]["responses"]["304"]
 
