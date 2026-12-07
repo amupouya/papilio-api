@@ -7,9 +7,11 @@ try:
         File,
         Form,
         Header,
+        HTTPException,
         Path,
         Query,
         Request,
+        Security,
         UploadFile,
     )
     from fastapi import FastAPI as NativeFastAPI
@@ -33,11 +35,13 @@ __all__ = [
     "FileResponse",
     "Form",
     "Header",
+    "HTTPException",
     "NativeFastAPI",
     "Path",
     "Query",
     "Request",
     "Response",
+    "Security",
     "StreamingResponse",
     "UploadFile",
 ]

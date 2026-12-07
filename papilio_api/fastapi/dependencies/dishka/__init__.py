@@ -1,3 +1,3 @@
-from ._native import DishkaRoute, DishkaSyncRoute, FromDishka, setup_dishka
+from ._native import DishkaRoute, DishkaSyncRoute, FromDishka, inject, setup_dishka
 
-__all__ = ["DishkaRoute", "DishkaSyncRoute", "FromDishka", "setup_dishka"]
+__all__ = ["DishkaRoute", "DishkaSyncRoute", "FromDishka", "inject", "setup_dishka"]

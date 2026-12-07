@@ -1,20 +1,23 @@
 from collections.abc import AsyncGenerator, AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from typing import Annotated
 
 import httpx
 import pytest
 from dishka import Provider, Scope, make_async_container, make_container
 
-from papilio_api.errors import ConflictError
-from papilio_api.fastapi import Controller, FastAPI, get, problem_handlers
+from papilio_api.errors import ConflictError, UnauthorizedError
+from papilio_api.fastapi import Controller, Depends, FastAPI, get, problem_handlers
 from papilio_api.fastapi.dependencies.dishka import (
     DishkaRoute,
     DishkaSyncRoute,
     FromDishka,
+    inject,
     setup_dishka,
 )
 from papilio_api.fastapi.files import StreamingResponse
+from papilio_api.fastapi.security import BearerToken
 
 
 @dataclass
@@ -118,3 +121,41 @@ async def test_dishka_sync_route_uses_the_native_sync_container() -> None:
 
     assert (response.status_code, response.json()) == (200, {"closed": False})
     assert provider.session.closed
+
+
+@pytest.mark.anyio
+async def test_bearer_token_composes_with_a_dishka_verifier_and_custom_error() -> None:
+    provider = ReportProvider()
+    container = make_async_container(provider)
+
+    @inject
+    async def current_user(token: BearerToken, session: FromDishka[Session]) -> str:
+        assert not session.closed
+        if token != "demo-token":
+            raise UnauthorizedError(challenge='Bearer error="invalid_token"')
+        return "alice"
+
+    handlers = problem_handlers()
+    app = FastAPI(exception_handlers=handlers)
+
+    @app.get("/me")
+    async def me(user: Annotated[str, Depends(current_user)]) -> str:
+        return user
+
+    setup_dishka(container, app)
+    transport = httpx.ASGITransport(app=app)
+    try:
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            missing = await client.get("/me")
+            assert provider.sessions == []
+            invalid = await client.get("/me", headers={"Authorization": "Bearer invalid"})
+            accepted = await client.get("/me", headers={"Authorization": "Bearer demo-token"})
+    finally:
+        await container.close()
+
+    assert missing.status_code == invalid.status_code == 401
+    assert invalid.headers["content-type"] == "application/problem+json"
+    assert invalid.headers["WWW-Authenticate"] == 'Bearer error="invalid_token"'
+    assert (accepted.status_code, accepted.json()) == (200, "alice")
+    assert len(provider.sessions) == 2
+    assert all(session.closed for session in provider.sessions)

@@ -1,5 +1,11 @@
 try:
-    from dishka.integrations.fastapi import DishkaRoute, DishkaSyncRoute, FromDishka, setup_dishka
+    from dishka.integrations.fastapi import (
+        DishkaRoute,
+        DishkaSyncRoute,
+        FromDishka,
+        inject,
+        setup_dishka,
+    )
 except ModuleNotFoundError as error:
     if error.name != "dishka":
         raise
@@ -8,4 +14,4 @@ except ModuleNotFoundError as error:
         name=error.name,
     ) from error
 
-__all__ = ["DishkaRoute", "DishkaSyncRoute", "FromDishka", "setup_dishka"]
+__all__ = ["DishkaRoute", "DishkaSyncRoute", "FromDishka", "inject", "setup_dishka"]
