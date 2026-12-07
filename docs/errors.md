@@ -5,12 +5,12 @@ Raise a named exception from `papilio_api.errors` and opt into
 [FastAPI quickstart](fastapi/README.md) for a runnable app.
 
 ```python
-from papilio_api.errors import InvalidInput, NotFound, Unauthorized, ValidationIssue
+from papilio_api.errors import InvalidInputError, NotFoundError, UnauthorizedError, ValidationIssue
 
-missing = NotFound("Report was not found.", code="report_not_found")
-auth = Unauthorized(challenge="Bearer", code="authentication_required")
+missing = NotFoundError("Report was not found.", code="report_not_found")
+auth = UnauthorizedError(challenge="Bearer", code="authentication_required")
 issue = ValidationIssue(("body", "ids", 0), "Expected a positive ID.", code="positive")
-invalid = InvalidInput([issue])
+invalid = InvalidInputError([issue])
 ```
 
 Raise these exceptions at the application boundary. `missing` produces HTTP
@@ -28,26 +28,46 @@ dictionary returned by `HTTPError.to_problem()`.
 }
 ```
 
-`Unauthorized` writes `WWW-Authenticate`. `MethodNotAllowed` writes
-`Allow`, and `TooManyRequests(retry_after=30)` writes `Retry-After`.
-`InvalidInput` emits explicit, public field issues under `errors` with
+`UnauthorizedError` writes `WWW-Authenticate`. `MethodNotAllowedError` writes
+`Allow`, and `TooManyRequestsError(retry_after=30)` writes `Retry-After`.
+`InvalidInputError` emits explicit, public field issues under `errors` with
 HTTP 422. FastAPI's native validation responses keep their usual behavior.
 
-The module also provides `BadRequest`, `Forbidden`, `NotAcceptable`,
-`Conflict`, `Gone`, `PreconditionFailed`, `PayloadTooLarge`,
-`UnsupportedMediaType`, `InternalServerError`, `BadGateway`,
-`ServiceUnavailable`, and `GatewayTimeout`.
+## Available exceptions
+
+| HTTP status | Exception |
+| --- | --- |
+| 400 | `BadRequestError` |
+| 401 | `UnauthorizedError` |
+| 403 | `ForbiddenError` |
+| 404 | `NotFoundError` |
+| 405 | `MethodNotAllowedError` |
+| 406 | `NotAcceptableError` |
+| 409 | `ConflictError` |
+| 410 | `GoneError` |
+| 412 | `PreconditionFailedError` |
+| 413 | `PayloadTooLargeError` |
+| 415 | `UnsupportedMediaTypeError` |
+| 422 | `InvalidInputError` |
+| 429 | `TooManyRequestsError` |
+| 500 | `InternalServerError` |
+| 502 | `BadGatewayError` |
+| 503 | `ServiceUnavailableError` |
+| 504 | `GatewayTimeoutError` |
+
+Existing imports such as `Conflict` are aliases for their corresponding
+`*Error` classes.
 
 ## Use typed metadata
 
-`Conflict`, `NotFound` and `TooManyRequests` accept their own typed public
-metadata. A custom exception can inherit from `HTTPError[YourMeta]` and set
-its HTTP status. Supply JSON-compatible public fields in `meta`.
+`ConflictError`, `NotFoundError` and `TooManyRequestsError` accept typed public
+metadata. A custom exception can inherit from `HTTPError[YourMeta]` and set its
+HTTP status. Supply JSON-compatible public fields in `meta`.
 
 ```python
-from papilio_api.errors import Conflict
+from papilio_api.errors import ConflictError
 
-error = Conflict("The slug already exists.", code="slug_conflict", meta={"fields": ["slug"]})
+error = ConflictError("The slug already exists.", code="slug_conflict", meta={"fields": ["slug"]})
 ```
 
 Raising this exception in FastAPI returns HTTP 409 with

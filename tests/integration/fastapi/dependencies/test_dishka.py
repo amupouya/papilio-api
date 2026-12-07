@@ -6,7 +6,7 @@ import httpx
 import pytest
 from dishka import Provider, Scope, make_async_container, make_container
 
-from papilio_api.errors import Conflict
+from papilio_api.errors import ConflictError
 from papilio_api.fastapi import Controller, FastAPI, get, problem_handlers
 from papilio_api.fastapi.dependencies.dishka import (
     DishkaRoute,
@@ -51,7 +51,7 @@ class Reports(Controller):
     @get("/conflict")
     async def fail(self, session: FromDishka[Session]) -> None:
         assert not session.closed
-        raise Conflict("Report already exists.")
+        raise ConflictError("Report already exists.")
 
 
 @pytest.mark.anyio

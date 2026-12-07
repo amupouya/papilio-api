@@ -4,7 +4,7 @@ import httpx
 import pytest
 from pydantic import BaseModel
 
-from papilio_api.errors import NotFound
+from papilio_api.errors import NotFoundError
 from papilio_api.fastapi import Controller, FastAPI, get, problem_handlers
 from papilio_api.pagination import PagerMeta
 from papilio_api.responses.pydantic import Page, Result, ResultMeta
@@ -40,7 +40,7 @@ class ReportsController(Controller):
     @get("/reports/{report_id}")
     async def read(self, report_id: int) -> ReportResult:
         if report_id != 1:
-            raise NotFound("Report was not found.", code="report_not_found")
+            raise NotFoundError("Report was not found.", code="report_not_found")
         report = ReportOut(id=report_id)
         return ReportResult(data=report)
 

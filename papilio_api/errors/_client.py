@@ -5,13 +5,13 @@ from ._http import HTTPError, with_header
 from ._meta import ConflictMeta, NotFoundMeta, RateLimitMeta
 
 
-class BadRequest(HTTPError[None]):
+class BadRequestError(HTTPError[None]):
     """The request could not be understood."""
 
     status_code = HTTPStatus.BAD_REQUEST
 
 
-class Unauthorized(HTTPError[None]):
+class UnauthorizedError(HTTPError[None]):
     """Authentication is required for the resource."""
 
     status_code = HTTPStatus.UNAUTHORIZED
@@ -28,19 +28,19 @@ class Unauthorized(HTTPError[None]):
         super().__init__(detail, code=code, headers=auth_headers)
 
 
-class Forbidden(HTTPError[None]):
+class ForbiddenError(HTTPError[None]):
     """Access to the resource was denied."""
 
     status_code = HTTPStatus.FORBIDDEN
 
 
-class NotFound(HTTPError[NotFoundMeta]):
+class NotFoundError(HTTPError[NotFoundMeta]):
     """The requested resource could not be found."""
 
     status_code = HTTPStatus.NOT_FOUND
 
 
-class MethodNotAllowed(HTTPError[None]):
+class MethodNotAllowedError(HTTPError[None]):
     """The resource does not support the requested HTTP method."""
 
     status_code = HTTPStatus.METHOD_NOT_ALLOWED
@@ -58,43 +58,43 @@ class MethodNotAllowed(HTTPError[None]):
         super().__init__(detail, code=code, headers=method_headers)
 
 
-class NotAcceptable(HTTPError[None]):
+class NotAcceptableError(HTTPError[None]):
     """The resource cannot produce a representation acceptable to the client."""
 
     status_code = HTTPStatus.NOT_ACCEPTABLE
 
 
-class Conflict(HTTPError[ConflictMeta]):
+class ConflictError(HTTPError[ConflictMeta]):
     """The request conflicts with the current resource state."""
 
     status_code = HTTPStatus.CONFLICT
 
 
-class Gone(HTTPError[None]):
+class GoneError(HTTPError[None]):
     """The resource is no longer available."""
 
     status_code = HTTPStatus.GONE
 
 
-class PreconditionFailed(HTTPError[None]):
+class PreconditionFailedError(HTTPError[None]):
     """A condition supplied with the request failed."""
 
     status_code = HTTPStatus.PRECONDITION_FAILED
 
 
-class PayloadTooLarge(HTTPError[None]):
+class PayloadTooLargeError(HTTPError[None]):
     """The request content exceeds the accepted size."""
 
     status_code = HTTPStatus.REQUEST_ENTITY_TOO_LARGE
 
 
-class UnsupportedMediaType(HTTPError[None]):
+class UnsupportedMediaTypeError(HTTPError[None]):
     """The resource does not accept the request media type."""
 
     status_code = HTTPStatus.UNSUPPORTED_MEDIA_TYPE
 
 
-class TooManyRequests(HTTPError[RateLimitMeta]):
+class TooManyRequestsError(HTTPError[RateLimitMeta]):
     """The caller exceeded a request limit."""
 
     status_code = HTTPStatus.TOO_MANY_REQUESTS

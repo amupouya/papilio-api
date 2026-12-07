@@ -28,7 +28,7 @@ development wheel and Uvicorn. Save this example as `app.py`.
 ```python
 from dataclasses import dataclass
 
-from papilio_api.errors import NotFound
+from papilio_api.errors import NotFoundError
 from papilio_api.fastapi import Controller, FastAPI, get, problem_handlers
 from papilio_api.pagination import PagerMeta
 from papilio_api.responses.pydantic import Page, Result, ResultMeta
@@ -65,7 +65,7 @@ class ReportsController(Controller):
     @get("/reports/{report_id}")
     async def read(self, report_id: int) -> ReportResult:
         if report_id != 1:
-            raise NotFound("Report was not found.", code="report_not_found")
+            raise NotFoundError("Report was not found.", code="report_not_found")
         report = ReportOut(id=report_id)
         return ReportResult(data=report)
 
@@ -115,5 +115,5 @@ Use `Page[ReportOut, PagerMeta]` when you can put the pager directly under
 and the stable `report_not_found` error code. The FastAPI handler renders the
 Pydantic `Error` model. Raise the same [HTTP errors](errors.md) from any route,
 including routes that return `ResultMeta` on success.
-`InvalidInput` carries an `errors` list of public field validation issues when
+`InvalidInputError` carries an `errors` list of public field validation issues when
 an endpoint needs to report several issues together.

@@ -22,7 +22,7 @@ class ValidationIssue:
         return details
 
 
-class InvalidInput(HTTPError[None]):
+class InvalidInputError(HTTPError[None]):
     """The request content could be read but fails application validation."""
 
     status_code = HTTPStatus.UNPROCESSABLE_ENTITY

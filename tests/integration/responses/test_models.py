@@ -3,7 +3,7 @@ from dataclasses import asdict
 import msgspec
 from pydantic import BaseModel
 
-from papilio_api.errors import Conflict, InvalidInput, ValidationIssue
+from papilio_api.errors import ConflictError, InvalidInputError, ValidationIssue
 from papilio_api.responses import Error
 from papilio_api.responses import dataclass as dataclass_models
 from papilio_api.responses import msgspec as msgspec_models
@@ -26,7 +26,7 @@ class ExtendedProblem(Error):
     request_id: str
 
 
-class ExtendedConflict(Conflict):
+class ExtendedConflict(ConflictError):
     def to_problem(self) -> ExtendedProblem:
         problem = super().to_problem()
         return {**problem, "request_id": "example"}
@@ -46,7 +46,7 @@ def test_response_models_encode_the_same_page() -> None:
 
 
 def test_error_conversions_keep_public_metadata_and_the_selected_type() -> None:
-    exc = Conflict("Slug already exists.", code="slug_conflict", meta={"fields": ["slug"]})
+    exc = ConflictError("Slug already exists.", code="slug_conflict", meta={"fields": ["slug"]})
     expected = exc.to_problem()
 
     assert exc.as_dataclass().meta == {"fields": ["slug"]}
@@ -63,7 +63,7 @@ def test_error_conversions_keep_public_metadata_and_the_selected_type() -> None:
 
 def test_error_conversions_leave_absent_members_out_of_json() -> None:
     issue = ValidationIssue(("body", "items", 0), "Expected a positive value.")
-    exc = InvalidInput([issue])
+    exc = InvalidInputError([issue])
     expected = {
         "type": "about:blank",
         "title": exc.status_code.phrase,

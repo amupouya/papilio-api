@@ -1,18 +1,18 @@
 import httpx
 import pytest
 
-from papilio_api.errors import NotFound, TooManyRequests
+from papilio_api.errors import NotFoundError, TooManyRequestsError
 from papilio_api.fastapi import Controller, FastAPI, get, problem_handlers
 
 
 class MissingReport(Controller):
     @get("/reports/missing")
     async def read(self) -> None:
-        raise NotFound("Report was not found.", headers={"Cache-Control": "no-store"})
+        raise NotFoundError("Report was not found.", headers={"Cache-Control": "no-store"})
 
     @get("/reports/limited")
     async def limited(self) -> None:
-        raise TooManyRequests(retry_after=3, meta={"limit": 10, "remaining": 0})
+        raise TooManyRequestsError(retry_after=3, meta={"limit": 10, "remaining": 0})
 
 
 @pytest.mark.anyio

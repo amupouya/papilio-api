@@ -21,7 +21,7 @@ Save this as `reports.py`.
 from dataclasses import dataclass
 
 from papilio_api.val import pydantic as val
-from papilio_api.errors import NotFound
+from papilio_api.errors import NotFoundError
 from papilio_api.fastapi import Controller, get, query
 
 
@@ -37,7 +37,7 @@ class ReportsController(Controller):
     @get("/{report_id}")
     async def read(self, report_id: val.PositiveInt) -> Report:
         if report_id != 1:
-            raise NotFound("Report was not found.")
+            raise NotFoundError("Report was not found.")
         return Report(id=report_id)
 
     @query("/search")
