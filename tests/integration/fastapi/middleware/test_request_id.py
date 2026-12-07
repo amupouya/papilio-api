@@ -6,8 +6,7 @@ import pytest
 
 from papilio_api.errors import NotFoundError
 from papilio_api.fastapi import FastAPI, problem_handlers
-from papilio_api.fastapi.inputs import Request
-from papilio_api.fastapi.middleware import RequestIDMiddleware, RequestLoggingMiddleware
+from papilio_api.fastapi.middleware import RequestID, RequestIDMiddleware, RequestLoggingMiddleware
 
 logger = getLogger("papilio.tests.request_id")
 
@@ -26,10 +25,10 @@ async def test_request_id_is_shared_in_either_middleware_order(
         app.add_middleware(RequestLoggingMiddleware, logger=logger)
         app.add_middleware(RequestIDMiddleware)
 
-    async def report(request: Request, report_id: int) -> dict[str, str]:
+    async def report(request_id: RequestID, report_id: int) -> dict[str, str | None]:
         if report_id != 1:
             raise NotFoundError()
-        return {"request_id": request.state.request_id}
+        return {"request_id": request_id}
 
     app.add_api_route("/reports/{report_id}", report, methods=["GET"])
 
@@ -48,3 +47,18 @@ async def test_request_id_is_shared_in_either_middleware_order(
     missing_id = missing.headers["X-Request-ID"]
     assert missing_id != request_id
     assert [vars(record)["request_id"] for record in caplog.records] == [request_id, missing_id]
+
+
+@pytest.mark.anyio
+async def test_request_id_is_optional_without_middleware() -> None:
+    app = FastAPI()
+
+    @app.get("/report")
+    async def report(request_id: RequestID) -> dict[str, str | None]:
+        return {"request_id": request_id}
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get("/report", headers={"X-Request-ID": "client-supplied"})
+
+    assert (response.status_code, response.json()) == (200, {"request_id": None})
