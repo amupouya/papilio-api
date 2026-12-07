@@ -115,4 +115,4 @@ as multipart form data.
 
 Continue with [JSON responses](../responses.md), [pagination metadata](../pagination.md),
 [file streaming](files.md), [request logging](logging.md), [request IDs](request-id.md),
-[Dishka injection](dishka.md), or the [Papilio FastAPI CLI](cli.md).
+[middleware](middleware.md), [Dishka injection](dishka.md), or the [Papilio FastAPI CLI](cli.md).

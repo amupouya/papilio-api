@@ -8,7 +8,7 @@ from .._native import Request, Response
 _HTTPError = HTTPError[Mapping[str, object] | None]
 
 
-async def _problem_response(_request: Request, error: _HTTPError) -> Response:
+def problem_response(error: _HTTPError) -> Response:
     problem = error.as_pydantic(DefaultError)
     content = problem.model_dump_json(exclude_unset=True)
     return Response(
@@ -17,6 +17,10 @@ async def _problem_response(_request: Request, error: _HTTPError) -> Response:
         headers=error.headers,
         media_type="application/problem+json",
     )
+
+
+async def _problem_response(_request: Request, error: _HTTPError) -> Response:
+    return problem_response(error)
 
 
 def problem_handlers() -> dict[
