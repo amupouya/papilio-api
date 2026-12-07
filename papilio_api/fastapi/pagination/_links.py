@@ -1,16 +1,7 @@
-from dataclasses import dataclass
-
 from starlette.datastructures import URL
 
+from ..._http._page import PageLinks as PageLinks
 from ...pagination import PagerMeta
-
-
-@dataclass(frozen=True, slots=True)
-class PageLinks:
-    """URLs of the adjacent pages, when they exist."""
-
-    prev: str | None
-    next: str | None
 
 
 def page_links(url: URL, *, page: int, pager: PagerMeta) -> PageLinks:
