@@ -17,29 +17,48 @@ non-negative. An empty result has zero pages. Navigation flags describe the
 existence of the immediately previous and next pages. The endpoint chooses how
 to respond when a requested page is past the end.
 
-## Use it in a FastAPI response
+## Numbered pages in FastAPI
 
 Follow the [FastAPI quickstart](fastapi/README.md#install) to install the
 development wheel and Uvicorn. Save this example as `app.py`.
 
 ```python
 from dataclasses import dataclass
+from typing import Annotated, Literal
 
 from papilio_api.fastapi import Controller, FastAPI, get
+from papilio_api.fastapi.inputs import Field, Query, Request
+from papilio_api.fastapi.pagination import PageLinks, PageQry, page_links
 from papilio_api.pagination import PagerMeta
+from papilio_api.responses.pydantic import Page
+
+REPORTS = {"daily": "jobs", "weekly": "api"}
+
+
+class ReportsQry(PageQry):
+    sort: Literal["name", "-name"] = "name"
+    tag: list[str] = Field(default_factory=list)
 
 
 @dataclass
-class ReportsOut:
-    reports: list[str]
+class ReportMeta:
     pager: PagerMeta
+    links: PageLinks
 
 
 class ReportsController(Controller):
     @get("/reports")
-    async def list_reports(self) -> ReportsOut:
-        pager = PagerMeta.from_total(page=1, per_page=1, total=2)
-        return ReportsOut(reports=["daily"], pager=pager)
+    async def list_reports(
+        self, request: Request, query: Annotated[ReportsQry, Query()]
+    ) -> Page[str, ReportMeta]:
+        reports = [name for name, tag in REPORTS.items() if not query.tag or tag in query.tag]
+        reports.sort(reverse=query.sort == "-name")
+        start = (query.page - 1) * query.per_page
+        items = reports[start : start + query.per_page]
+        pager = PagerMeta.from_total(page=query.page, per_page=query.per_page, total=len(reports))
+        links = page_links(request.url, page=query.page, pager=pager)
+        meta = ReportMeta(pager=pager, links=links)
+        return Page(data=items, meta=meta)
 
 
 app = FastAPI(controllers=[ReportsController])
@@ -50,14 +69,30 @@ python -m uvicorn app:app
 ```
 
 ```bash
-curl -sS http://127.0.0.1:8000/reports
+curl -sS 'http://127.0.0.1:8000/reports?per_page=1&sort=-name&tag=api&tag=jobs'
 ```
 
-The route returns HTTP 200 and FastAPI includes the metadata in its OpenAPI schema.
+The route returns HTTP 200. Follow `meta.links.next` to fetch the second page.
+FastAPI includes the query fields and response metadata in OpenAPI.
 
 ```json
-{"reports":["daily"],"pager":{"total_items":2,"total_pages":2,"has_prev":false,"has_next":true}}
+{
+  "data": ["weekly"],
+  "meta": {
+    "pager": {"total_items": 2, "total_pages": 2, "has_prev": false, "has_next": true},
+    "links": {
+      "prev": null,
+      "next": "http://127.0.0.1:8000/reports?per_page=1&sort=-name&tag=api&tag=jobs&page=2"
+    }
+  }
+}
 ```
 
-Use the [JSON response models](responses.md) for a reusable `data` and `meta`
-shape with this pager or your own metadata type.
+`PageQry` defaults to page `1` and `20` items per page, with a maximum of
+`100` items per page. Override the field on your query model to change its
+default or bound. Add filters and allowed sort values using ordinary typed
+fields. The application applies those filters and selects the items and total
+from its own data source. `page_links()` updates the `page` query parameter
+and preserves the other query values, including repeated filters. Missing
+adjacent pages have `null` links. Use the [JSON response models](responses.md)
+with this metadata or your own metadata type.
