@@ -24,3 +24,6 @@ Both commands accept [FastAPI CLI's native options](https://fastapi.tiangolo.com
 The startup output shows the server and documentation URLs. In an interactive
 terminal, Papilio prints its version title to stderr before the native output.
 Run `papilio-fastapi --version` to print the installed Papilio API version.
+
+Use the [request logging middleware](logging.md) to add Papilio timing records
+alongside the native Uvicorn access log.

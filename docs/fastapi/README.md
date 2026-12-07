@@ -114,4 +114,5 @@ with `async for chunk in request.stream()`. Use `UploadFile` for files sent
 as multipart form data.
 
 Continue with [JSON responses](../responses.md), [pagination metadata](../pagination.md),
-[file streaming](files.md), [Dishka injection](dishka.md), or the [Papilio FastAPI CLI](cli.md).
+[file streaming](files.md), [request logging](logging.md), [Dishka injection](dishka.md),
+or the [Papilio FastAPI CLI](cli.md).
