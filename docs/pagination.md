@@ -23,13 +23,11 @@ Follow the [FastAPI quickstart](fastapi/README.md#install) to install the
 development wheel and Uvicorn. Save this example as `app.py`.
 
 ```python
-from dataclasses import dataclass
 from typing import Annotated, Literal
 
 from papilio_api.fastapi import Controller, FastAPI, get, problem_handlers
 from papilio_api.fastapi.inputs import Field, Query, Request
-from papilio_api.fastapi.pagination import PageLinks, PageQry, page_links
-from papilio_api.pagination import PagerMeta
+from papilio_api.fastapi.pagination import PageMeta, PageQry, page_result
 from papilio_api.responses.pydantic import Page
 
 REPORTS = {"daily": "jobs", "weekly": "api"}
@@ -40,25 +38,16 @@ class ReportsQry(PageQry):
     tag: list[str] = Field(default_factory=list)
 
 
-@dataclass
-class ReportMeta:
-    pager: PagerMeta
-    links: PageLinks
-
-
 class ReportsController(Controller):
     @get("/reports")
     async def list_reports(
         self, request: Request, query: Annotated[ReportsQry, Query()]
-    ) -> Page[str, ReportMeta]:
+    ) -> Page[str, PageMeta]:
         reports = [name for name, tag in REPORTS.items() if not query.tag or tag in query.tag]
         reports.sort(reverse=query.sort == "-name")
-        start = (query.page - 1) * query.per_page
+        start = query.offset
         items = reports[start : start + query.per_page]
-        pager = PagerMeta.from_total(page=query.page, per_page=query.per_page, total=len(reports))
-        links = page_links(request.url, page=query.page, pager=pager)
-        meta = ReportMeta(pager=pager, links=links)
-        return Page(data=items, meta=meta)
+        return page_result(request.url, query, items=items, total=len(reports))
 
 
 app = FastAPI(controllers=[ReportsController], exception_handlers=problem_handlers())
@@ -92,10 +81,13 @@ FastAPI includes the query fields and response metadata in OpenAPI.
 `100` items per page. Override the field on your query model to change its
 default or bound. Add filters and allowed sort values using ordinary typed
 fields. The application applies those filters and selects the items and total
-from its own data source. `page_links()` updates the `page` query parameter
-and preserves the other query values, including repeated filters. Missing
-adjacent pages have `null` links. Use the [JSON response models](responses.md)
-with this metadata or your own metadata type.
+from its own data source. `page_result()` wraps the items and builds links
+that update `page` and preserve other query values, including repeated filters.
+Missing adjacent pages have `null` links.
+
+For a custom response, call `page_meta(request.url, query, total=total)` and
+use its `pager` and `links` in your own [typed response model](responses.md).
+Use `page_links()` separately when you already have a `PagerMeta`.
 
 ## Cursor pages
 

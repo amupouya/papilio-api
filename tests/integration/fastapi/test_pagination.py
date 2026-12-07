@@ -6,7 +6,7 @@ import pytest
 
 from papilio_api.fastapi import Controller, FastAPI, get
 from papilio_api.fastapi.inputs import Field, Query, Request
-from papilio_api.fastapi.pagination import PageLinks, PageQry, page_links
+from papilio_api.fastapi.pagination import PageMeta, PageQry, page_result
 from papilio_api.pagination import CursorMeta, PagerMeta
 from papilio_api.responses.pydantic import Page
 
@@ -45,24 +45,15 @@ class ReportListQry(PageQry):
     tag: list[str] = Field(default_factory=list)
 
 
-@dataclass
-class ReportListMeta:
-    pager: PagerMeta
-    links: PageLinks
-
-
 class ReportList(Controller):
     @get("/reports")
     async def reports(
         self, request: Request, query: Annotated[ReportListQry, Query()]
-    ) -> Page[str, ReportListMeta]:
+    ) -> Page[str, PageMeta]:
         items = sorted(query.tag, reverse=query.sort == "-name")
-        start = (query.page - 1) * query.per_page
+        start = query.offset
         data = items[start : start + query.per_page]
-        pager = PagerMeta.from_total(page=query.page, per_page=query.per_page, total=len(items))
-        links = page_links(request.url, page=query.page, pager=pager)
-        meta = ReportListMeta(pager=pager, links=links)
-        return Page(data=data, meta=meta)
+        return page_result(request.url, query, items=data, total=len(items))
 
 
 @pytest.mark.anyio
@@ -73,6 +64,12 @@ async def test_page_query_and_links_keep_sort_and_repeated_filters() -> None:
         first = await client.get("/reports?per_page=1&tag=api&tag=jobs&sort=-name&unused=1")
         assert first.status_code == 200
         assert first.json()["data"] == ["jobs"]
+        assert first.json()["meta"]["pager"] == {
+            "total_items": 2,
+            "total_pages": 2,
+            "has_prev": False,
+            "has_next": True,
+        }
         first_links = first.json()["meta"]["links"]
         assert first_links == {
             "prev": None,
