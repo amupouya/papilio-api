@@ -7,7 +7,7 @@ Use Python 3.11 through 3.14. Run these commands from the repository root.
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install --upgrade 'pip>=25.1'
-.venv/bin/python -m pip install --group dev '.[fastapi-cli,fastapi-dishka,fastapi-rate-limit,msgspec]'
+.venv/bin/python -m pip install --group dev '.[fastapi-cli,fastapi-cursor,fastapi-dishka,fastapi-rate-limit,msgspec]'
 ```
 
 Open the checkout as its own workspace when using VS Code. Select this checkout's

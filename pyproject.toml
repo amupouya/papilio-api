@@ -25,6 +25,7 @@ papilio-fastapi = "papilio_api._cli.fastapi:main"
 [project.optional-dependencies]
 fastapi = ["fastapi>=0.165.2,<1"]
 fastapi-cli = ["papilio-api[fastapi]", "fastapi-cli>=0.0.34,<0.1", "rich>=14.1,<16"]
+fastapi-cursor = ["papilio-api[fastapi]", "cryptography>=51.0.1,<52"]
 fastapi-dishka = ["papilio-api[fastapi]", "dishka>=1.10.1,<2"]
 fastapi-rate-limit = ["papilio-api[fastapi]", "limits>=5.8,<6"]
 msgspec = ["msgspec>=0.23,<1"]

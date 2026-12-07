@@ -89,7 +89,83 @@ For a custom response, call `page_meta(request.url, query, total=total)` and
 use its `pager` and `links` in your own [typed response model](responses.md).
 Use `page_links()` separately when you already have a `PagerMeta`.
 
-## Cursor pages
+## Encrypted cursor links in FastAPI
+
+Build the development wheel as in the [FastAPI quickstart](fastapi/README.md#install).
+Install the cursor extra and generate a key for the example.
+
+```bash
+python -m pip install './dist/papilio_api-0.1.0.dev0-py3-none-any.whl[fastapi-cursor]' uvicorn
+export PAPILIO_CURSOR_KEY="$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
+```
+
+Save this example as `app.py`. It uses a dictionary as the data source.
+
+```python
+import os
+from typing import Annotated
+
+from papilio_api.fastapi import Depends, FastAPI
+from papilio_api.fastapi.inputs import Query, Request
+from papilio_api.fastapi.pagination.cursor import (
+    CursorPageMeta,
+    CursorPager,
+    CursorPosition,
+    CursorQry,
+)
+from papilio_api.responses.pydantic import Page
+
+REPORT_FEED = {
+    None: (["daily"], "weekly", None),
+    CursorPosition("weekly", "next"): (["weekly"], None, "daily"),
+    CursorPosition("daily", "prev"): (["daily"], "weekly", None),
+}
+report_cursors = CursorPager(key=os.environ["PAPILIO_CURSOR_KEY"], scope="reports", ttl=900)
+
+
+async def get_report_cursors() -> CursorPager:
+    return report_cursors
+
+
+ReportCursors = Annotated[CursorPager, Depends(get_report_cursors)]
+app = FastAPI()
+
+
+@app.get("/report-feed")
+async def report_feed(
+    request: Request, query: Annotated[CursorQry, Query()], cursors: ReportCursors
+) -> Page[str, CursorPageMeta]:
+    position = cursors.read(query.cursor, url=request.url)
+    items, next_position, prev_position = REPORT_FEED[position]
+    return cursors.result(
+        request.url, items=items, next_position=next_position, prev_position=prev_position
+    )
+```
+
+```bash
+python -m uvicorn app:app
+```
+
+```bash
+curl -sS 'http://127.0.0.1:8000/report-feed?per_page=1'
+```
+
+The first response returns `daily` with a `meta.links.next` URL and a `null`
+previous link. Follow that URL to get `weekly`. The last page has a previous
+link and a `null` next link.
+
+Use a stable key from application settings across workers. `ttl` is in seconds.
+The token carries the position and direction. It is valid for the configured
+scope, request path, and query values that accompanied it. Follow the generated
+URL as returned. Start with a fresh request to change filters, sort order, or
+page size. Invalid or expired cursors return HTTP 400.
+
+In a real module, replace `REPORT_FEED` with a service that uses `query.per_page`,
+applies the requested filters and ordering, and returns the positions of
+available adjacent pages. The service applies its usual access rules to every
+request. `CursorQry` can be subclassed to add native typed filters.
+
+## Application-provided cursor tokens
 
 Use `Page[T, CursorMeta]` when the data source supplies tokens for adjacent
 pages. Add this route to the same `app.py` to see how the client passes a
