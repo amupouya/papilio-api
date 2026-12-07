@@ -6,11 +6,10 @@ and [validation types](../validation.md) that match each endpoint's model engine
 
 ## Install
 
-Build the development wheel using the [contributor commands](../../CONTRIBUTING.md).
-Then install the Litestar extra and Uvicorn in the environment where you run the app.
+Install the Litestar extra and Uvicorn.
 
 ```bash
-python -m pip install './dist/papilio_api-0.1.0.dev0-py3-none-any.whl[litestar]' uvicorn
+python -m pip install 'papilio-api[litestar]' uvicorn
 ```
 
 ## Declare and register a controller

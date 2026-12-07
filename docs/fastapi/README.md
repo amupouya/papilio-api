@@ -1,16 +1,13 @@
 # FastAPI quickstart
 
 Use a controller per feature and put application assembly in a separate module.
-This quickstart uses the development wheel built from the checkout.
 
 ## Install
 
-Build the wheel with the [contributor commands](../../CONTRIBUTING.md). In the
-environment where you want to run the example, install that wheel with the
-FastAPI extra and Uvicorn.
+Install the FastAPI extra and Uvicorn.
 
 ```bash
-python -m pip install './dist/papilio_api-0.1.0.dev0-py3-none-any.whl[fastapi]' uvicorn
+python -m pip install 'papilio-api[fastapi]' uvicorn
 ```
 
 ## Declare the controller

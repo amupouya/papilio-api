@@ -5,8 +5,8 @@ Define the module's controllers with their resource paths. At startup,
 `deprecated=True` marks its operations in OpenAPI. Use `deprecated_route()`
 to prepare the HTTP headers for a route or a group of routes.
 
-Follow the [FastAPI quickstart](README.md#install) to install the development
-wheel and Uvicorn. Save this example as `app.py`.
+Follow the [FastAPI quickstart](README.md#install) to install the
+FastAPI extra and Uvicorn. Save this example as `app.py`.
 
 ```python
 from datetime import UTC, datetime

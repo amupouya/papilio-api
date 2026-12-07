@@ -1,27 +1,68 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.webp">
-    <img src="assets/logo-light.webp" width="540" alt="Papilio API">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/amupouya/papilio-api/main/assets/logo-dark.webp">
+    <img src="https://raw.githubusercontent.com/amupouya/papilio-api/main/assets/logo-light.webp" width="540" alt="Papilio API">
   </picture>
+  <h1>Papilio API</h1>
+  <p>Typed HTTP tools for modular Python applications.</p>
+  <p>Powered by <a href="https://fastapi.tiangolo.com/">FastAPI</a> and <a href="https://litestar.dev/">Litestar</a></p>
+  <p>
+    <a href="https://pypi.org/project/papilio-api/"><img alt="PyPI version" src="https://img.shields.io/pypi/v/papilio-api?color=087CFF"></a>
+    <a href="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml"><img alt="CI status on main" src="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
+    <a href="https://pypi.org/project/papilio-api/"><img alt="Python 3.11–3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?logo=python&amp;logoColor=white"></a>
+    <a href="https://github.com/amupouya/papilio-api/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
+  </p>
+  <p>
+    <a href="https://github.com/amupouya/papilio-api/blob/main/docs/README.md">Documentation</a> ·
+    <a href="https://github.com/amupouya/papilio-api/releases">Releases</a> ·
+    <a href="https://github.com/amupouya/papilio-api/blob/main/README.fa.md">فارسی</a>
+  </p>
 </div>
 
-# Papilio API
+Papilio API keeps feature controllers, their inputs, and their responses in the
+modules that own them. Register the controllers at application startup and use
+the routing, request types, and lifecycle of your chosen framework.
 
-[English](README.md) · [فارسی](README.fa.md)
+## Install and run
 
-Papilio API is the HTTP API toolkit in the Papilio ecosystem. It is designed
-for modular Python applications that choose FastAPI or Litestar and
-use controllers, validation, responses, and dependency injection that fit
-their selected framework.
+Choose one adapter in a Python 3.11–3.14 environment.
 
-## Project status
+**FastAPI**
 
-FastAPI and Litestar adapters are available in the development checkout. Follow
-the [FastAPI quickstart](docs/fastapi/README.md) or
-[Litestar quickstart](docs/litestar/README.md) to install the selected extra,
-register a controller, and run the example.
+```bash
+python -m pip install 'papilio-api[fastapi]' uvicorn
+```
 
-Learn about [validation types](docs/validation.md) and [HTTP errors](docs/errors.md).
-See [Contributing](CONTRIBUTING.md) for local checks.
+[Run the FastAPI quickstart](https://github.com/amupouya/papilio-api/blob/main/docs/fastapi/README.md)
+to register a reports controller and try a GET request, an HTTP QUERY request,
+and a Problem Details response.
 
-[MIT License](LICENSE)
+**Litestar**
+
+```bash
+python -m pip install 'papilio-api[litestar]' uvicorn
+```
+
+[Run the Litestar quickstart](https://github.com/amupouya/papilio-api/blob/main/docs/litestar/README.md)
+to register a native controller, validate a path parameter, and try the same
+success and error responses.
+
+## What you can use
+
+| Capability | Tools |
+| --- | --- |
+| Controllers and validation | Feature-level controllers, typed native request parameters, and independently installable Pydantic and msgspec constraint types. |
+| Responses and errors | Typed result and page models with metadata, dataclass/Pydantic/msgspec variants, and standard HTTP errors rendered as Problem Details. |
+| List endpoints and HTTP behavior | Offset pagination, encrypted cursor links, ETags, deprecation and sunset headers, and bounded upload reads. |
+| Framework integrations | Optional Dishka scopes, request IDs, native testing and security hooks, the Papilio FastAPI CLI, FastAPI rate limits and timing logs, and optional Litestar OpenTelemetry. |
+
+Read the [documentation](https://github.com/amupouya/papilio-api/blob/main/docs/README.md)
+for adapter-specific features and installation extras.
+
+## Contributing and license
+
+See the [contributor guide](https://github.com/amupouya/papilio-api/blob/main/CONTRIBUTING.md)
+for package checks and the [changelog](https://github.com/amupouya/papilio-api/blob/main/CHANGELOG.md)
+for release details.
+
+Papilio API is released under the [MIT license](https://github.com/amupouya/papilio-api/blob/main/LICENSE).

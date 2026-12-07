@@ -1,10 +1,9 @@
 # Request validation and write routes
 
-Build the development wheel using the [contributor commands](../../CONTRIBUTING.md)
-and install the FastAPI CLI extra in the application environment.
+Install the FastAPI CLI extra in the application environment.
 
 ```bash
-python -m pip install './dist/papilio_api-0.1.0.dev0-py3-none-any.whl[fastapi-cli]'
+python -m pip install 'papilio-api[fastapi-cli]'
 ```
 
 Save this app as `profiles_app.py`. `ProfileIn` is reused for a single record,

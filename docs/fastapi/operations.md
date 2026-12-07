@@ -2,8 +2,8 @@
 
 ## Readiness and request IDs
 
-Follow the [FastAPI quickstart](README.md#install) to install the development
-wheel and Uvicorn. Save this example as `app.py`. Replace `reports_ready()` with
+Follow the [FastAPI quickstart](README.md#install) to install the
+FastAPI extra and Uvicorn. Save this example as `app.py`. Replace `reports_ready()` with
 a check of the dependencies your application needs to serve requests. The
 example applies a half-second deadline and returns `503` if the check fails or
 times out. The liveness route only checks that the app can answer.

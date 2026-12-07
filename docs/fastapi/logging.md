@@ -4,7 +4,7 @@ Add `RequestLoggingMiddleware` to record when each HTTP request reaches the
 application and how long the response takes. Uvicorn continues to emit its
 native access log and startup messages.
 
-Follow the [CLI setup](cli.md) to install the development wheel. Save this
+Follow the [CLI setup](cli.md) to install the FastAPI CLI extra. Save this
 app as `app.py`.
 
 ```python

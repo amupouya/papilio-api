@@ -1,10 +1,9 @@
 # Dishka with FastAPI
 
-Build the development wheel using the [contributor commands](../../CONTRIBUTING.md)
-and install the FastAPI Dishka extra in the application environment.
+Install the FastAPI Dishka extra in the application environment.
 
 ```bash
-python -m pip install './dist/papilio_api-0.1.0.dev0-py3-none-any.whl[fastapi-dishka]' uvicorn
+python -m pip install 'papilio-api[fastapi-dishka]' uvicorn
 ```
 
 Select `DishkaRoute` on controllers that use `FromDishka`. Register the

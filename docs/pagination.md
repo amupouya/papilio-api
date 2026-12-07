@@ -20,7 +20,7 @@ to respond when a requested page is past the end.
 ## Numbered pages in FastAPI
 
 Follow the [FastAPI quickstart](fastapi/README.md#install) to install the
-development wheel and Uvicorn. Save this example as `app.py`.
+FastAPI extra and Uvicorn. Save this example as `app.py`.
 
 ```python
 from typing import Annotated, Literal
@@ -91,11 +91,10 @@ Use `page_links()` separately when you already have a `PagerMeta`.
 
 ## Encrypted cursor links in FastAPI
 
-Build the development wheel as in the [FastAPI quickstart](fastapi/README.md#install).
 Install the cursor extra and generate a key for the example.
 
 ```bash
-python -m pip install './dist/papilio_api-0.1.0.dev0-py3-none-any.whl[fastapi-cursor]' uvicorn
+python -m pip install 'papilio-api[fastapi-cursor]' uvicorn
 export PAPILIO_CURSOR_KEY="$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
 ```
 

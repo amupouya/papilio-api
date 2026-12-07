@@ -5,11 +5,10 @@ option. A security dependency supplies its security scheme. Use `responses=`
 to describe the status, media type, response headers, and body the client will
 receive. [FastAPI additional responses](https://fastapi.tiangolo.com/advanced/additional-responses/)
 
-Build the development wheel using the [contributor commands](../../CONTRIBUTING.md)
-and install the CLI and rate-limit extras.
+Install the CLI and rate-limit extras.
 
 ```bash
-python -m pip install './dist/papilio_api-0.1.0.dev0-py3-none-any.whl[fastapi-cli,fastapi-rate-limit]'
+python -m pip install 'papilio-api[fastapi-cli,fastapi-rate-limit]'
 ```
 
 Save this app as `profiles_app.py`. The `reader` credential identifies a caller

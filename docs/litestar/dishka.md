@@ -1,11 +1,10 @@
 # Dishka in Litestar
 
 Use the native Dishka integration when a feature needs request-scoped services.
-Build the development wheel using the [contributor commands](../../CONTRIBUTING.md)
-and install the optional extra.
+Install the optional extra.
 
 ```bash
-python -m pip install './dist/papilio_api-0.1.0.dev0-py3-none-any.whl[litestar-dishka]' uvicorn
+python -m pip install 'papilio-api[litestar-dishka]' uvicorn
 ```
 
 Save this example as `app.py`. Controllers can live in their own modules.

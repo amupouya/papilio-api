@@ -23,7 +23,7 @@ In msgspec applications, encode the selected response directly with `msgspec.jso
 ## Return an item or a page
 
 Follow the [FastAPI quickstart](fastapi/README.md#install) to install the
-development wheel and Uvicorn. Save this example as `app.py`.
+FastAPI extra and Uvicorn. Save this example as `app.py`.
 
 ```python
 from dataclasses import dataclass

@@ -31,11 +31,10 @@ keeps its value. Set endpoint-specific headers on the native `Response`.
 
 ## Rate-limit a controller
 
-Build the development wheel with the [contributor commands](../../CONTRIBUTING.md)
-and install the rate-limit extra with the CLI.
+Install the rate-limit extra with the CLI.
 
 ```bash
-python -m pip install './dist/papilio_api-0.1.0.dev0-py3-none-any.whl[fastapi-cli,fastapi-rate-limit]'
+python -m pip install 'papilio-api[fastapi-cli,fastapi-rate-limit]'
 ```
 
 Save this app as `app.py`. Routes inherit the shared controller quota. A route

@@ -6,11 +6,10 @@ callable that accepts the credential and returns that identity or `None`.
 
 ## Bearer tokens and API keys
 
-Build the development wheel using the [contributor commands](../../CONTRIBUTING.md)
-and install the FastAPI CLI extra.
+Install the FastAPI CLI extra.
 
 ```bash
-python -m pip install './dist/papilio_api-0.1.0.dev0-py3-none-any.whl[fastapi-cli]'
+python -m pip install 'papilio-api[fastapi-cli]'
 ```
 
 Save this example as `auth_app.py`. The verifier functions and the `Account`
@@ -90,7 +89,7 @@ controls the rejection response. Install the Dishka extra in the same
 environment.
 
 ```bash
-python -m pip install './dist/papilio_api-0.1.0.dev0-py3-none-any.whl[fastapi-cli,fastapi-dishka]'
+python -m pip install 'papilio-api[fastapi-cli,fastapi-dishka]'
 ```
 
 Save this example as `session_app.py`. `SessionService` is a small example of

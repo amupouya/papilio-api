@@ -1,7 +1,7 @@
 # Conditional requests
 
-Use the [FastAPI quickstart](README.md#install) to install the development
-wheel and Uvicorn. Select an ETag for the current representation in your
+Use the [FastAPI quickstart](README.md#install) to install the
+FastAPI extra and Uvicorn. Select an ETag for the current representation in your
 service and apply the helpers on the routes that use it. Pass a quoted
 entity-tag such as `"report-1"` to both helpers.
 

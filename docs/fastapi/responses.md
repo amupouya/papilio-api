@@ -1,7 +1,7 @@
 # FastAPI responses
 
-Follow the [FastAPI quickstart](README.md#install) to install the development
-wheel and Uvicorn. Save this example as `app.py`.
+Follow the [FastAPI quickstart](README.md#install) to install the
+FastAPI extra and Uvicorn. Save this example as `app.py`.
 
 ```python
 from dataclasses import dataclass

@@ -1,30 +1,70 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.webp">
-    <img src="assets/logo-light.webp" width="540" alt="Papilio API">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/amupouya/papilio-api/main/assets/logo-dark.webp">
+    <img src="https://raw.githubusercontent.com/amupouya/papilio-api/main/assets/logo-light.webp" width="540" alt="Papilio API">
   </picture>
+  <h1>Papilio API</h1>
+  <p>ابزارهای تایپ‌دار HTTP برای برنامه‌های ماژولار پایتون</p>
+  <p>بر پایهٔ <a href="https://fastapi.tiangolo.com/">FastAPI</a> و <a href="https://litestar.dev/">Litestar</a></p>
+  <p>
+    <a href="https://pypi.org/project/papilio-api/"><img alt="نسخه در PyPI" src="https://img.shields.io/pypi/v/papilio-api?color=087CFF"></a>
+    <a href="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml"><img alt="وضعیت CI روی main" src="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
+    <a href="https://pypi.org/project/papilio-api/"><img alt="Python 3.11–3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?logo=python&amp;logoColor=white"></a>
+    <a href="https://github.com/amupouya/papilio-api/blob/main/LICENSE"><img alt="مجوز MIT" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
+  </p>
+  <p>
+    <a href="https://github.com/amupouya/papilio-api/blob/main/docs/README.md">مستندات</a> ·
+    <a href="https://github.com/amupouya/papilio-api/releases">نسخه‌ها</a> ·
+    <a href="https://github.com/amupouya/papilio-api/blob/main/README.md">English</a>
+  </p>
 </div>
 
 <div dir="rtl">
 
-# Papilio API
+با Papilio API کنترلرهای هر قابلیت، ورودی‌ها و پاسخ‌هایشان را در ماژول
+خودشان تعریف کنید. کنترلرها هنگام راه‌اندازی برنامه ثبت می‌شوند و مسیریابی،
+نوع‌های درخواست و چرخهٔ عمر مطابق فریمورک انتخابی هستند.
 
-[English](README.md) · [فارسی](README.fa.md)
+## نصب و اجرا
 
-Papilio API ابزار ساخت API در مجموعهٔ Papilio است. برای برنامه‌های ماژولار
-پایتون طراحی شده تا همراه FastAPI یا Litestar از کنترلرها،
-اعتبارسنجی، پاسخ‌ها و تزریق وابستگی متناسب با فریمورک انتخابی استفاده کنند.
+یکی از دو مسیر را در محیط پایتون ۳٫۱۱ تا ۳٫۱۴ انتخاب کنید.
 
-## وضعیت پروژه
+**FastAPI**
 
-اتصال FastAPI و Litestar در نسخهٔ توسعه در دسترس است. در
-[راهنمای شروع FastAPI](docs/fastapi/README.md) و
-[راهنمای شروع Litestar](docs/litestar/README.md) مراحل نصب wheel، ثبت کنترلر و اجرای نمونه آمده است.
+```bash
+python -m pip install 'papilio-api[fastapi]' uvicorn
+```
 
-راهنمای [نوع‌های اعتبارسنجی](docs/validation.md) و [خطاهای HTTP](docs/errors.md)
-کار با ابزارهای مشترک را نشان می‌دهد. فرمان‌های بررسی محلی در
-[راهنمای مشارکت](CONTRIBUTING.md) آمده‌اند.
+در [راهنمای شروع FastAPI](https://github.com/amupouya/papilio-api/blob/main/docs/fastapi/README.md)
+کنترلر گزارش‌ها را ثبت کنید و یک درخواست GET، یک درخواست HTTP QUERY و
+پاسخ خطای Problem Details را امتحان کنید.
 
-[مجوز MIT](LICENSE)
+**Litestar**
+
+```bash
+python -m pip install 'papilio-api[litestar]' uvicorn
+```
+
+در [راهنمای شروع Litestar](https://github.com/amupouya/papilio-api/blob/main/docs/litestar/README.md)
+یک کنترلر بومی ثبت کنید، پارامتر مسیر را اعتبارسنجی کنید و پاسخ موفق و خطا را ببینید.
+
+## قابلیت‌ها
+
+| بخش | ابزارها |
+| --- | --- |
+| کنترلر و اعتبارسنجی | کنترلرهای ماژولار، پارامترهای تایپ‌دار بومی و نوع‌های اعتبارسنجی Pydantic و msgspec با نصب مستقل |
+| پاسخ و خطا | مدل‌های تایپ‌دار نتیجه و صفحه با متادیتا، مدل‌های dataclass، Pydantic و msgspec، و خطاهای استاندارد HTTP در قالب Problem Details |
+| لیست و رفتار HTTP | صفحه‌بندی شماره‌ای، لینک‌های cursor رمزنگاری‌شده، ETag، هدرهای deprecation و sunset و خواندن فایل آپلودی به‌صورت قطعه‌ای |
+| اتصال به فریمورک | Dishka اختیاری، شناسهٔ درخواست، ابزارهای بومی تست و امنیت، CLI پاپیلیو برای FastAPI، محدودیت نرخ و لاگ زمان درخواست در FastAPI و OpenTelemetry اختیاری در Litestar |
+
+[مستندات](https://github.com/amupouya/papilio-api/blob/main/docs/README.md)
+جزئیات قابلیت‌ها و مسیر نصب هر فریمورک را پوشش می‌دهند.
+
+## مشارکت و مجوز
+
+فرمان‌های بررسی پکیج در [راهنمای مشارکت](https://github.com/amupouya/papilio-api/blob/main/CONTRIBUTING.md)
+و جزئیات نسخه‌ها در [تاریخچهٔ تغییرات](https://github.com/amupouya/papilio-api/blob/main/CHANGELOG.md) آمده‌اند.
+
+Papilio API با [مجوز MIT](https://github.com/amupouya/papilio-api/blob/main/LICENSE) منتشر می‌شود.
 
 </div>

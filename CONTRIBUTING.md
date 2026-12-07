@@ -43,3 +43,17 @@ Put unit tests beside the corresponding capability in the test tree. Use
 native framework integration tests for request parsing, response rendering,
 OpenAPI, middleware order, and dependency cleanup wherever a feature depends on
 those behaviors. Verify each integration with its selected dependencies.
+
+## Release a version
+
+Set the version in `pyproject.toml` and add a matching section to
+`CHANGELOG.md`. After checks pass on the release commit, push its
+`v<version>` tag and run the [CI workflow](https://github.com/amupouya/papilio-api/actions/workflows/ci.yml)
+for that tag with `publish` enabled.
+
+The workflow checks the tag against the distribution, tests the wheel on all
+supported Python versions, and uploads the verified files to PyPI and GitHub
+Releases. PyPI uses a Trusted Publisher for `ci.yml` in the `pypi` environment.
+Papilio Relay announces the GitHub release using the repository's
+`TELEGRAM_BOT_TOKEN` secret and `TELEGRAM_CHANNEL` and
+`PAPILIO_RELAY_PROJECTS` variables.
