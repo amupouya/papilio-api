@@ -1,0 +1,76 @@
+import httpx
+import pytest
+from pydantic import field_validator
+from pydantic_core import PydanticCustomError
+
+from papilio_api.fastapi import BaseIn, Controller, FastAPI, post, problem_handlers
+from papilio_api.fastapi.errors import RequestValidationError
+
+
+class ProfileIn(BaseIn):
+    name: str
+
+    @field_validator("name")
+    @classmethod
+    def reject_fixture(cls, name: str) -> str:
+        if name == "private-name":
+            raise PydanticCustomError(
+                "reserved_name", "Choose a public profile name.", {"marker": "internal-context"}
+            )
+        return name
+
+
+@pytest.mark.anyio
+async def test_validation_opt_in_maps_native_issues_for_each_batch_item() -> None:
+    handled: list[int] = []
+
+    class Profiles(Controller):
+        @post("/profiles/batch")
+        async def create(self, data: list[ProfileIn]) -> list[ProfileIn]:
+            handled.append(len(data))
+            return data
+
+    errors = problem_handlers(validation=True)
+    app = FastAPI(controllers=[Profiles], exception_handlers=errors)
+    transport = httpx.ASGITransport(app=app)
+    invalid_data = [{"name": "private-name"}, {}]
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        accepted = await client.post("/profiles/batch", json=[{"name": "Alice"}])
+        rejected = await client.post("/profiles/batch", json=invalid_data)
+
+    native_app = FastAPI(controllers=[Profiles])
+    native_transport = httpx.ASGITransport(app=native_app)
+    async with httpx.AsyncClient(transport=native_transport, base_url="http://test") as client:
+        native = await client.post("/profiles/batch", json=invalid_data)
+
+    assert accepted.status_code == 200
+    assert handled == [1]
+    assert rejected.status_code == 422
+    assert rejected.headers["content-type"] == "application/problem+json"
+    assert "private-name" not in rejected.text
+    assert "internal-context" not in rejected.text
+    problem = rejected.json()
+    assert problem["code"] == "invalid_input"
+    assert problem["errors"] == [
+        {"location": item["loc"], "code": item["type"], "detail": item["msg"]}
+        for item in native.json()["detail"]
+    ]
+    assert problem["errors"][1]["location"] == ["body", 1, "name"]
+
+
+@pytest.mark.anyio
+async def test_problem_handlers_require_opt_in_for_native_validation() -> None:
+    assert RequestValidationError not in problem_handlers()
+    app = FastAPI(exception_handlers=problem_handlers())
+
+    @app.post("/profiles")
+    async def create(data: ProfileIn) -> ProfileIn:
+        return data
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        rejected = await client.post("/profiles", json={})
+
+    assert rejected.status_code == 422
+    assert rejected.headers["content-type"] == "application/json"
+    assert rejected.json()["detail"][0]["loc"] == ["body", "name"]

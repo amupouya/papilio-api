@@ -31,7 +31,9 @@ dictionary returned by `HTTPError.to_problem()`.
 `UnauthorizedError` writes `WWW-Authenticate`. `MethodNotAllowedError` writes
 `Allow`, and `TooManyRequestsError(retry_after=30)` writes `Retry-After`.
 `InvalidInputError` emits explicit, public field issues under `errors` with
-HTTP 422. FastAPI's native validation responses keep their usual behavior.
+HTTP 422. FastAPI's native validation responses keep their usual behavior with
+`problem_handlers()`. Use `problem_handlers(validation=True)` to map them to the
+same error format. [FastAPI request validation](fastapi/validation.md)
 
 ## Available exceptions
 

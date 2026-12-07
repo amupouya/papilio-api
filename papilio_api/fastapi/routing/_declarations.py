@@ -49,6 +49,27 @@ def post(
     return api_route(path, methods=("POST",), rate_limit=rate_limit, **options)
 
 
+def put(
+    path: str, *, rate_limit: str | None = None, **options: Any
+) -> Callable[[_Handler], _Handler]:
+    """Declare a PUT controller method."""
+    return api_route(path, methods=("PUT",), rate_limit=rate_limit, **options)
+
+
+def patch(
+    path: str, *, rate_limit: str | None = None, **options: Any
+) -> Callable[[_Handler], _Handler]:
+    """Declare a PATCH controller method."""
+    return api_route(path, methods=("PATCH",), rate_limit=rate_limit, **options)
+
+
+def delete(
+    path: str, *, rate_limit: str | None = None, **options: Any
+) -> Callable[[_Handler], _Handler]:
+    """Declare a DELETE controller method."""
+    return api_route(path, methods=("DELETE",), rate_limit=rate_limit, **options)
+
+
 def query(
     path: str,
     *,

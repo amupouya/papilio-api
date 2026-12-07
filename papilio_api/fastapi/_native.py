@@ -15,6 +15,7 @@ try:
         UploadFile,
     )
     from fastapi import FastAPI as NativeFastAPI
+    from fastapi.exceptions import RequestValidationError
     from fastapi.params import Depends as Dependency
     from fastapi.responses import FileResponse, Response, StreamingResponse
     from fastapi.routing import APIRoute
@@ -42,6 +43,7 @@ __all__ = [
     "Path",
     "Query",
     "Request",
+    "RequestValidationError",
     "Response",
     "Security",
     "StreamingResponse",
