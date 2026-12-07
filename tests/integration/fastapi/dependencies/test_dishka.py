@@ -138,9 +138,10 @@ async def test_bearer_token_composes_with_a_dishka_verifier_and_custom_error() -
     handlers = problem_handlers()
     app = FastAPI(exception_handlers=handlers)
 
-    @app.get("/me")
     async def me(user: Annotated[str, Depends(current_user)]) -> str:
         return user
+
+    app.add_api_route("/me", me, methods=["GET"])
 
     setup_dishka(container, app)
     transport = httpx.ASGITransport(app=app)

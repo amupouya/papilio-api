@@ -16,12 +16,13 @@ async def test_response_headers_keep_explicit_route_values_and_cover_handled_err
         headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
     )
 
-    @app.get("/reports/{report_id}")
     async def report(response: Response, report_id: int) -> dict[str, int]:
         if report_id != 1:
             raise NotFoundError()
         response.headers["cache-control"] = "private, max-age=60"
         return {"id": report_id}
+
+    app.add_api_route("/reports/{report_id}", report, methods=["GET"])
 
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:

@@ -28,17 +28,18 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install development tools
         run: |
-          python -m pip install --upgrade 'pip>=25.1'
-          python -m pip install --group dev '.[fastapi-cli,fastapi-dishka,fastapi-rate-limit,msgspec]'
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade 'pip>=25.1'
+          .venv/bin/python -m pip install --group dev '.[fastapi-cli,fastapi-dishka,fastapi-rate-limit,msgspec]'
       - name: Check style and types
         run: |
-          python -m ruff check .
-          python -m ruff format --check .
-          python -m pyright --pythonpath "$(command -v python)"
+          .venv/bin/python -m ruff check .
+          .venv/bin/python -m ruff format --check .
+          .venv/bin/pyright
       - name: Build and verify distributions
         run: |
-          python -m build
-          python -m twine check --strict dist/*
+          .venv/bin/python -m build
+          .venv/bin/python -m twine check --strict dist/*
       - name: Verify the base installation
         run: |
           python -m venv "$RUNNER_TEMP/papilio-api"

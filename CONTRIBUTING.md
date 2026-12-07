@@ -10,12 +10,15 @@ python3 -m venv .venv
 .venv/bin/python -m pip install --group dev '.[fastapi-cli,fastapi-dishka,fastapi-rate-limit,msgspec]'
 ```
 
+Open the checkout as its own workspace when using VS Code. Select this checkout's
+`.venv` with **Python: Select Interpreter** so Pylance can resolve the extras.
+
 ## Verify a change
 
 ```bash
 .venv/bin/python -m ruff check .
 .venv/bin/python -m ruff format --check .
-.venv/bin/python -m pyright --pythonpath .venv/bin/python
+.venv/bin/pyright
 .venv/bin/python -m pytest
 .venv/bin/python -m build
 .venv/bin/python -m twine check --strict dist/*

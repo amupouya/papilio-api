@@ -17,6 +17,13 @@ class Model(BaseModel):
     report_ids: val.Ids
 
 
+@dataclass
+class ScalarData:
+    signed: val.Int
+    unsigned: val.UInt64
+    slug: val.Slug
+
+
 def test_pydantic_validates_models_and_dataclasses() -> None:
     data = {"page_size": 100, "report_ids": [2**63 - 1]}
     adapter = TypeAdapter(Data)
@@ -36,9 +43,11 @@ def test_pydantic_validates_models_and_dataclasses() -> None:
 
 
 def test_pydantic_schema_and_unsigned_64_bit_values() -> None:
-    assert TypeAdapter(val.Int).json_schema()["minimum"] == -(2**31)
-    assert TypeAdapter(val.UInt64).validate_python(2**64 - 1) == 2**64 - 1
-    slug = TypeAdapter(val.Slug)
-    assert slug.json_schema()["pattern"] == r"^[a-z0-9-]+$"
+    adapter = TypeAdapter(ScalarData)
+    properties = adapter.json_schema()["properties"]
+    assert properties["signed"]["minimum"] == -(2**31)
+    assert properties["slug"]["pattern"] == r"^[a-z0-9-]+$"
+    data = {"signed": 0, "unsigned": 2**64 - 1, "slug": "slug"}
+    assert adapter.validate_python(data).unsigned == 2**64 - 1
     with pytest.raises(ValidationError):
-        slug.validate_python("slug\n")
+        adapter.validate_python({**data, "slug": "slug\n"})

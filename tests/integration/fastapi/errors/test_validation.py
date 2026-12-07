@@ -63,9 +63,10 @@ async def test_problem_handlers_require_opt_in_for_native_validation() -> None:
     assert RequestValidationError not in problem_handlers()
     app = FastAPI(exception_handlers=problem_handlers())
 
-    @app.post("/profiles")
     async def create(data: ProfileIn) -> ProfileIn:
         return data
+
+    app.add_api_route("/profiles", create, methods=["POST"])
 
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:

@@ -22,9 +22,10 @@ async def test_request_log_contains_route_status_and_timing(
     app = FastAPI(exception_handlers=handlers)
     app.add_middleware(RequestLoggingMiddleware, logger=logger)
 
-    @app.get("/reports/{report_id}")
     async def read(report_id: int) -> None:
         raise NotFoundError(meta={"resource": "report", "identifier": report_id})
+
+    app.add_api_route("/reports/{report_id}", read, methods=["GET"])
 
     transport = httpx.ASGITransport(app=app)
     with caplog.at_level(INFO, logger=logger.name):
@@ -62,9 +63,10 @@ async def test_stream_logs_after_its_body_and_before_background_work(
         (record,) = caplog.records
         assert vars(record)["response_complete"] is True
 
-    @app.get("/stream")
     async def stream() -> StreamingResponse:
         return StreamingResponse(body(), background=BackgroundTask(background))
+
+    app.add_api_route("/stream", stream, methods=["GET"])
 
     transport = httpx.ASGITransport(app=app)
     with caplog.at_level(INFO, logger=logger.name):
@@ -82,9 +84,10 @@ async def test_log_marks_a_request_that_ends_before_a_response(
     app = FastAPI()
     app.add_middleware(RequestLoggingMiddleware, logger=logger)
 
-    @app.get("/reports")
     async def reports() -> None:
         raise RuntimeError("Unexpected report failure.")
+
+    app.add_api_route("/reports", reports, methods=["GET"])
 
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
     with caplog.at_level(INFO, logger=logger.name):

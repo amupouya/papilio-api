@@ -21,13 +21,15 @@ async def test_route_and_router_limits_keep_independent_scopes_and_callers() -> 
     app = FastAPI(exception_handlers=problem_handlers())
     router = Router(prefix="/reports", dependencies=[Depends(reports)])
 
-    @router.get("")
     async def list_reports() -> list[str]:
         return ["report"]
 
-    @app.get("/export", dependencies=[Depends(exports)])
+    router.add_api_route("", list_reports, methods=["GET"])
+
     async def export() -> list[str]:
         return ["export"]
+
+    app.add_api_route("/export", export, methods=["GET"], dependencies=[Depends(exports)])
 
     app.include_router(router)
     first_client = {"X-Test-Client": "archive/alpha"}
@@ -56,11 +58,12 @@ async def test_application_middleware_sends_a_problem_before_the_handler() -> No
     app.add_middleware(RateLimitMiddleware, limit=limit)
     calls = 0
 
-    @app.get("/reports")
     async def reports() -> int:
         nonlocal calls
         calls += 1
         return calls
+
+    app.add_api_route("/reports", reports, methods=["GET"])
 
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:

@@ -26,11 +26,12 @@ async def test_request_id_is_shared_in_either_middleware_order(
         app.add_middleware(RequestLoggingMiddleware, logger=logger)
         app.add_middleware(RequestIDMiddleware)
 
-    @app.get("/reports/{report_id}")
     async def report(request: Request, report_id: int) -> dict[str, str]:
         if report_id != 1:
             raise NotFoundError()
         return {"request_id": request.state.request_id}
+
+    app.add_api_route("/reports/{report_id}", report, methods=["GET"])
 
     supplied = "812986f1a52546348e88895e4b920d2b"
     transport = httpx.ASGITransport(app=app)

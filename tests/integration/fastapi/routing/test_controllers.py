@@ -61,9 +61,10 @@ async def test_controller_preserves_native_validation_and_options() -> None:
 async def test_standalone_router_accepts_explicit_query_and_keeps_native_mounting() -> None:
     router = Router(prefix="/reports")
 
-    @router.query("/search")
     async def search(filters: Report) -> Report:
         return filters
+
+    router.query("/search")(search)
 
     app = FastAPI()
     app.include_router(router, prefix="/v1")

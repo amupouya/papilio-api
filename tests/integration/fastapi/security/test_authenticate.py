@@ -86,13 +86,15 @@ async def test_authenticate_composes_native_schemes_and_typed_custom_credentials
 
     app = FastAPI()
 
-    @app.get("/service")
     async def service_info(account: Annotated[Account, Depends(service)]) -> Account:
         return account
 
-    @app.get("/client")
+    app.add_api_route("/service", service_info, methods=["GET"])
+
     async def client_info(account: Annotated[Account, Depends(client_identity)]) -> Account:
         return account
+
+    app.add_api_route("/client", client_info, methods=["GET"])
 
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
