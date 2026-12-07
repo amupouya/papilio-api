@@ -9,6 +9,7 @@ _Handler = TypeVar("_Handler", bound=Callable[..., object])
 class _Route:
     path: str
     methods: tuple[str, ...]
+    rate_limit: str | None
     options: dict[str, Any]
 
 
@@ -17,10 +18,14 @@ def declared_routes(handler: object) -> tuple[_Route, ...]:
 
 
 def api_route(
-    path: str, *, methods: list[str] | tuple[str, ...], **options: Any
+    path: str,
+    *,
+    methods: list[str] | tuple[str, ...],
+    rate_limit: str | None = None,
+    **options: Any,
 ) -> Callable[[_Handler], _Handler]:
     """Declare a controller method as a route with native FastAPI options."""
-    definition = _Route(path, tuple(methods), options)
+    definition = _Route(path, tuple(methods), rate_limit, options)
 
     def decorate(handler: _Handler) -> _Handler:
         declared = declared_routes(handler)
@@ -30,18 +35,32 @@ def api_route(
     return decorate
 
 
-def get(path: str, **options: Any) -> Callable[[_Handler], _Handler]:
+def get(
+    path: str, *, rate_limit: str | None = None, **options: Any
+) -> Callable[[_Handler], _Handler]:
     """Declare a GET controller method."""
-    return api_route(path, methods=("GET",), **options)
+    return api_route(path, methods=("GET",), rate_limit=rate_limit, **options)
 
 
-def post(path: str, **options: Any) -> Callable[[_Handler], _Handler]:
+def post(
+    path: str, *, rate_limit: str | None = None, **options: Any
+) -> Callable[[_Handler], _Handler]:
     """Declare a POST controller method."""
-    return api_route(path, methods=("POST",), **options)
+    return api_route(path, methods=("POST",), rate_limit=rate_limit, **options)
 
 
 def query(
-    path: str, *, include_in_schema: bool = False, **options: Any
+    path: str,
+    *,
+    include_in_schema: bool = False,
+    rate_limit: str | None = None,
+    **options: Any,
 ) -> Callable[[_Handler], _Handler]:
     """Declare a read-only HTTP QUERY method with an optional request body."""
-    return api_route(path, methods=("QUERY",), include_in_schema=include_in_schema, **options)
+    return api_route(
+        path,
+        methods=("QUERY",),
+        include_in_schema=include_in_schema,
+        rate_limit=rate_limit,
+        **options,
+    )

@@ -7,6 +7,7 @@ Select the Papilio tools you need and register them with FastAPI.
 | [`RequestLoggingMiddleware`](logging.md) | Record timing alongside Uvicorn access logs. |
 | [`RequestIDMiddleware`](request-id.md) | Share a request ID in application state, the response, and timing logs. |
 | `ResponseHeadersMiddleware` | Add response header defaults. |
+| [`rate_limit`](#rate-limit-a-controller) | Give a controller a shared quota or a handler its own quota. |
 | `RateLimit` | Limit selected endpoints or routers with `Depends`. |
 | `RateLimitMiddleware` | Apply a rate policy across the app. |
 
@@ -28,7 +29,7 @@ app.add_middleware(
 Header names are case-insensitive. A response that already carries a header
 keeps its value. Set endpoint-specific headers on the native `Response`.
 
-## Rate-limit selected routes
+## Rate-limit a controller
 
 Build the development wheel with the [contributor commands](../../CONTRIBUTING.md)
 and install the rate-limit extra with the CLI.
@@ -37,8 +38,63 @@ and install the rate-limit extra with the CLI.
 python -m pip install './dist/papilio_api-0.1.0.dev0-py3-none-any.whl[fastapi-cli,fastapi-rate-limit]'
 ```
 
-Save this app as `app.py`. It shares a policy across the reports router and
-uses the native async fixed-window strategy from `limits`.
+Save this app as `app.py`. Routes inherit the shared controller quota. A route
+that specifies its own `rate_limit` uses an independent quota.
+
+```python
+from papilio_api.fastapi import Controller, FastAPI, get, post
+
+
+class Reports(Controller):
+    path = "/reports"
+    rate_limit = "1/minute"
+
+    @get("")
+    async def list_reports(self) -> list[str]:
+        return ["daily"]
+
+    @post("/export", rate_limit="5/minute")
+    async def export(self) -> dict[str, str]:
+        return {"status": "queued"}
+
+
+app = FastAPI(controllers=[Reports])
+```
+
+```bash
+papilio-fastapi run --entrypoint app:app
+```
+
+```bash
+curl -i http://127.0.0.1:8000/reports
+curl -i http://127.0.0.1:8000/reports
+curl -i -X POST http://127.0.0.1:8000/reports/export
+```
+
+The requests return `200`, `429` with `Retry-After`, and `200`. The export uses
+its own budget, and other routes that inherit the default share the list budget.
+To limit just one handler, set `rate_limit` only on its decorator. Separate
+route declarations can have separate budgets even when HTTP methods share a path.
+
+The default strategy is a fixed window in the app's local memory and uses the
+client address from FastAPI's request scope. Pass `rate_limit_strategy=` to
+`FastAPI` to supply a native async `limits` strategy. For shared budgets across
+workers, configure that strategy with a shared store such as `RedisStorage`
+and the same key prefix. Use separate storage prefixes for independent apps or
+environments that share a Redis database. Your application owns any supplied
+strategy and its storage lifecycle.
+
+Pass `rate_limit_key=` to `FastAPI` to read an identity established by your
+application. The callable takes a `Request` and returns a string. Populate the
+identity in authentication middleware or in a decorator dependency that runs
+before the quota check. To apply a quota earlier, before route body parsing,
+use the [application middleware](#rate-limit-the-whole-app).
+
+## Rate-limit selected routes with dependencies
+
+Use the explicit policy on a standalone router, or when routes need a custom
+scope or key for a particular budget. This example uses the native async
+fixed-window strategy from `limits`.
 
 ```python
 from limits.aio.storage import MemoryStorage

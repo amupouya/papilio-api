@@ -2,7 +2,8 @@ from collections.abc import Callable, Sequence
 from enum import Enum
 from typing import ClassVar
 
-from .._native import APIRoute
+from .._native import APIRoute, Depends
+from ..middleware.rate_limit import RateLimit
 from ._declarations import declared_routes
 from ._router import Router
 
@@ -13,12 +14,19 @@ class Controller:
     path: ClassVar[str] = ""
     tags: ClassVar[Sequence[str | Enum]] = ()
     route_class: ClassVar[type[APIRoute]] = APIRoute
+    rate_limit: ClassVar[str | None] = None
 
 
-def controller_router(controller_type: type[Controller]) -> Router:
+def controller_router(
+    controller_type: type[Controller], *, bind_limit: Callable[[str, str], RateLimit]
+) -> Router:
     controller = controller_type()
     tags = list(controller.tags)
     router = Router(prefix=controller.path, tags=tags, route_class=controller.route_class)
+    scope = f"controller:{controller_type.__module__}.{controller_type.__qualname__}"
+    default_limit = None
+    if controller.rate_limit is not None:
+        default_limit = bind_limit(controller.rate_limit, scope)
 
     members: dict[str, object] = {}
     for base in reversed(controller_type.__mro__):
@@ -31,6 +39,18 @@ def controller_router(controller_type: type[Controller]) -> Router:
         endpoint: Callable[..., object] = getattr(controller, name)
         for route in declared:
             methods = list(route.methods)
-            router.add_api_route(route.path, endpoint, methods=methods, **route.options)
+            limit = default_limit
+            if route.rate_limit is not None:
+                method_scope = ",".join(sorted(methods))
+                route_scope = f"{scope}:{method_scope}:{route.path}"
+                limit = bind_limit(route.rate_limit, route_scope)
+
+            options = route.options
+            if limit is not None:
+                dependencies = options.get("dependencies") or ()
+                dependency = Depends(limit)
+                options = options.copy()
+                options["dependencies"] = [*dependencies, dependency]
+            router.add_api_route(route.path, endpoint, methods=methods, **options)
 
     return router

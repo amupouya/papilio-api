@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from limits.aio.strategies import RateLimiter
 
 
-def _client_address(request: Request) -> str:
+def client_address(request: Request) -> str:
     client = request.client
     return client.host if client is not None else "unknown"
 
@@ -26,7 +26,7 @@ class RateLimit:
         *,
         strategy: "RateLimiter",
         scope: str,
-        key: Callable[[Request], str] = _client_address,
+        key: Callable[[Request], str] = client_address,
     ) -> None:
         try:
             from limits import parse
