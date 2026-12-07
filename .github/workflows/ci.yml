@@ -30,7 +30,7 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/python -m pip install --upgrade 'pip>=25.1'
-          .venv/bin/python -m pip install --group dev '.[fastapi-cli,fastapi-cursor,fastapi-dishka,fastapi-rate-limit,msgspec]'
+          .venv/bin/python -m pip install --group dev '.[fastapi-cli,fastapi-cursor,fastapi-dishka,fastapi-rate-limit,litestar-cursor,litestar-dishka]'
       - name: Check style and types
         run: |
           .venv/bin/python -m ruff check .
@@ -46,7 +46,7 @@ jobs:
           python_bin="$RUNNER_TEMP/papilio-api/bin/python"
           wheels=(dist/*.whl)
           "$python_bin" -m pip install --no-index "${wheels[0]}"
-          "$python_bin" -I -c 'from importlib.util import find_spec; import papilio_api.val; assert all(find_spec(name) is None for name in ("cryptography", "fastapi", "pydantic", "msgspec"))'
+          "$python_bin" -I -c 'from importlib.util import find_spec; import papilio_api.val; assert all(find_spec(name) is None for name in ("cryptography", "fastapi", "litestar", "pydantic", "msgspec"))'
       - name: Verify the validation extras independently
         run: |
           python -m venv "$RUNNER_TEMP/papilio-msgspec"
@@ -57,13 +57,24 @@ jobs:
           "$msgspec_python" -m pip install "${wheels[0]}[msgspec]"
           "$pydantic_python" -I -c 'from importlib.util import find_spec; from papilio_api.val.pydantic import Int; assert find_spec("msgspec") is None'
           "$msgspec_python" -I -c 'from importlib.util import find_spec; from papilio_api.val.msgspec import Int; assert find_spec("pydantic") is None'
-      - name: Test the wheel with the API adapters
+      - name: Test the wheel with FastAPI
         run: |
           python_bin="$RUNNER_TEMP/papilio-api/bin/python"
           "$python_bin" -m pip install --upgrade 'pip>=25.1'
           wheels=(dist/*.whl)
           "$python_bin" -m pip install --group test "${wheels[0]}[fastapi-cli,fastapi-cursor,fastapi-dishka,fastapi-rate-limit,msgspec]"
           cd "$RUNNER_TEMP"
-          "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests"
+          "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests" --ignore="$GITHUB_WORKSPACE/tests/integration/litestar"
           "$RUNNER_TEMP/papilio-api/bin/papilio-fastapi" --version
           "$RUNNER_TEMP/papilio-api/bin/papilio-fastapi" dev --help
+      - name: Test the wheel with Litestar independently
+        run: |
+          python -m venv "$RUNNER_TEMP/papilio-litestar"
+          python_bin="$RUNNER_TEMP/papilio-litestar/bin/python"
+          wheels=(dist/*.whl)
+          "$python_bin" -m pip install --upgrade 'pip>=25.1'
+          "$python_bin" -m pip install "${wheels[0]}[litestar]"
+          "$python_bin" -I -c 'from importlib.util import find_spec; from papilio_api.litestar import Litestar; assert all(find_spec(name) is None for name in ("dishka", "fastapi", "pydantic"))'
+          "$python_bin" -m pip install --group test "${wheels[0]}[litestar-cursor,litestar-dishka]"
+          cd "$RUNNER_TEMP"
+          "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/litestar"

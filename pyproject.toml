@@ -28,6 +28,11 @@ fastapi-cli = ["papilio-api[fastapi]", "fastapi-cli>=0.0.34,<0.1", "rich>=14.1,<
 fastapi-cursor = ["papilio-api[fastapi]", "cryptography>=51.0.1,<52"]
 fastapi-dishka = ["papilio-api[fastapi]", "dishka>=1.10.1,<2"]
 fastapi-rate-limit = ["papilio-api[fastapi]", "limits>=5.8,<6"]
+litestar = ["litestar>=2.25,<3", "papilio-api[msgspec]"]
+litestar-cli = ["papilio-api[litestar]", "litestar[cli]>=2.25,<3"]
+litestar-cursor = ["papilio-api[litestar,pydantic]", "cryptography>=51.0.1,<52"]
+litestar-dishka = ["papilio-api[litestar]", "dishka>=1.10.1,<2"]
+litestar-telemetry = ["papilio-api[litestar]", "litestar[opentelemetry]>=2.25,<3"]
 msgspec = ["msgspec>=0.23,<1"]
 pydantic = ["pydantic>=2.9,<3"]
 
