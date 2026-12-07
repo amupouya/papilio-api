@@ -7,7 +7,7 @@
   <p>Typed HTTP tools for modular Python applications.</p>
   <p>Powered by <a href="https://fastapi.tiangolo.com/">FastAPI</a> and <a href="https://litestar.dev/">Litestar</a></p>
   <p>
-    <a href="https://pypi.org/project/papilio-api/"><img alt="PyPI version" src="https://img.shields.io/pypi/v/papilio-api?color=087CFF"></a>
+    <a href="https://pypi.org/project/papilio-api/"><img alt="Published version on PyPI" src="https://img.shields.io/pypi/v/papilio-api?color=A600E8"></a>
     <a href="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml"><img alt="CI status on main" src="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
     <a href="https://pypi.org/project/papilio-api/"><img alt="Python 3.11–3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?logo=python&amp;logoColor=white"></a>
     <a href="https://github.com/amupouya/papilio-api/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
@@ -15,6 +15,7 @@
   <p>
     <a href="https://github.com/amupouya/papilio-api/blob/main/docs/README.md">Documentation</a> ·
     <a href="https://github.com/amupouya/papilio-api/releases">Releases</a> ·
+    <a href="https://github.com/amupouya/papilio-api/blob/main/CHANGELOG.md">Changelog</a> ·
     <a href="https://github.com/amupouya/papilio-api/blob/main/README.fa.md">فارسی</a>
   </p>
 </div>
@@ -58,6 +59,16 @@ success and error responses.
 
 Read the [documentation](https://github.com/amupouya/papilio-api/blob/main/docs/README.md)
 for adapter-specific features and installation extras.
+
+## Papilio ecosystem
+
+| Project | Use it for |
+| --- | --- |
+| [Papilio DB](https://github.com/amupouya/papilio-db) | Relational database access, repositories, migrations, and scoped sessions. |
+| [Papilio Tasks](https://github.com/amupouya/papilio-tasks) | Background jobs, scheduled work, and event consumers. |
+| [Papilio Tools](https://github.com/amupouya/papilio-tools) | File I/O, settings, localization, and caching. |
+
+[Release announcements on Telegram](https://t.me/papilio_framework)
 
 ## Contributing and license
 

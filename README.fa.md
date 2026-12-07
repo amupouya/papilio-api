@@ -1,4 +1,4 @@
-<div align="center">
+<div align="center" dir="rtl">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/amupouya/papilio-api/main/assets/logo-dark.webp">
     <img src="https://raw.githubusercontent.com/amupouya/papilio-api/main/assets/logo-light.webp" width="540" alt="Papilio API">
@@ -7,7 +7,7 @@
   <p>ابزارهای تایپ‌دار HTTP برای برنامه‌های ماژولار پایتون</p>
   <p>بر پایهٔ <a href="https://fastapi.tiangolo.com/">FastAPI</a> و <a href="https://litestar.dev/">Litestar</a></p>
   <p>
-    <a href="https://pypi.org/project/papilio-api/"><img alt="نسخه در PyPI" src="https://img.shields.io/pypi/v/papilio-api?color=087CFF"></a>
+    <a href="https://pypi.org/project/papilio-api/"><img alt="نسخهٔ منتشرشده در PyPI" src="https://img.shields.io/pypi/v/papilio-api?color=A600E8"></a>
     <a href="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml"><img alt="وضعیت CI روی main" src="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
     <a href="https://pypi.org/project/papilio-api/"><img alt="Python 3.11–3.14" src="https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB?logo=python&amp;logoColor=white"></a>
     <a href="https://github.com/amupouya/papilio-api/blob/main/LICENSE"><img alt="مجوز MIT" src="https://img.shields.io/badge/license-MIT-7C3AED"></a>
@@ -15,6 +15,7 @@
   <p>
     <a href="https://github.com/amupouya/papilio-api/blob/main/docs/README.md">مستندات</a> ·
     <a href="https://github.com/amupouya/papilio-api/releases">نسخه‌ها</a> ·
+    <a href="https://github.com/amupouya/papilio-api/blob/main/CHANGELOG.md">تغییرات</a> ·
     <a href="https://github.com/amupouya/papilio-api/blob/main/README.md">English</a>
   </p>
 </div>
@@ -59,6 +60,16 @@ python -m pip install 'papilio-api[litestar]' uvicorn
 
 [مستندات](https://github.com/amupouya/papilio-api/blob/main/docs/README.md)
 جزئیات قابلیت‌ها و مسیر نصب هر فریمورک را پوشش می‌دهند.
+
+## مجموعهٔ Papilio
+
+| پروژه | کاربرد |
+| --- | --- |
+| [Papilio DB](https://github.com/amupouya/papilio-db/blob/main/README.fa.md) | دسترسی به دیتابیس رابطه‌ای، repository، مهاجرت و مدیریت سشن |
+| [Papilio Tasks](https://github.com/amupouya/papilio-tasks/blob/main/README.fa.md) | تسک‌های پس‌زمینه، زمان‌بندی و مصرف رویدادها |
+| [Papilio Tools](https://github.com/amupouya/papilio-tools/blob/main/README.fa.md) | خواندن و نوشتن فایل، تنظیمات، بومی‌سازی و کش |
+
+[اطلاعیهٔ نسخه‌ها در تلگرام](https://t.me/papilio_framework)
 
 ## مشارکت و مجوز
 
