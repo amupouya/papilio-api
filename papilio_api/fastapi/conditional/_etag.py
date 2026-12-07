@@ -3,29 +3,29 @@ import re
 from .._native import HTTPException, Request
 
 # A comma inside a quoted entity-tag is data, not a list separator.
-_TAG_MEMBER = re.compile(r'[ \t,]*(?:((?:W/)?"[\x21\x23-\x7e\x80-\xff]*")[ \t]*(?=,|\Z)|\Z)')
+_TAG = re.compile(r'(?:\A|,)[ \t]*((?:W/)?"[\x21\x23-\x7e\x80-\xff]*")[ \t]*(?=,|\Z)')
 
 
 def _matches(values: list[str], etag: str, *, weak: bool) -> bool:
-    value = ",".join(values)
-    if value.strip(" \t") == "*":
+    value = ",".join(values).strip(" \t")
+    if value == "*":
         return True
     if not weak and etag.startswith("W/"):
         return False
 
     expected = etag.removeprefix("W/") if weak else etag
-    matched = False
-    offset = 0
-    while offset < len(value):
-        member = _TAG_MEMBER.match(value, offset)
-        if member is None:
-            return False
-        tag = member[1]
-        if tag is not None:
-            candidate = tag.removeprefix("W/") if weak else tag
-            matched = matched or candidate == expected
-        offset = member.end()
-    return matched
+    candidate = value.removeprefix("W/") if weak else value
+    if candidate == expected:
+        return _TAG.fullmatch(value) is not None
+
+    # Split captures the matched tags between the unmatched text segments.
+    parts = _TAG.split(value)
+    if "".join(parts[::2]).strip(" ,\t"):
+        return False
+    tags = parts[1::2]
+    if weak:
+        return any(tag.removeprefix("W/") == expected for tag in tags)
+    return expected in tags
 
 
 def not_modified(request: Request, etag: str) -> bool:
