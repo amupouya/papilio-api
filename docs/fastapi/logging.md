@@ -32,7 +32,8 @@ curl -sS http://127.0.0.1:8000/reports/1
 
 Expect `{"id":1}` and both the Uvicorn access line and a `Papilio` timing
 line. The Papilio record includes the route template, status, UTC timestamps,
-elapsed milliseconds, and a generated request ID. It uses standard logging
+elapsed milliseconds, and a request ID. Add [request ID middleware](request-id.md)
+to share the ID with the app and client. The timing record uses standard logging
 and defaults to `uvicorn.papilio.access`, which inherits Uvicorn's formatting.
 Pass `logger=your_logger` to use your application's logging configuration.
 

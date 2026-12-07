@@ -16,7 +16,6 @@ class RequestLog:
         self._logger = logger
         self._started = perf_counter()
         self._received_at = datetime.now(UTC)
-        self._request_id = uuid4().hex
         self._status: int | None = None
         self._expects_trailers = False
         self._written = False
@@ -45,6 +44,7 @@ class RequestLog:
         duration_ms = (perf_counter() - self._started) * 1000
         finished_at = datetime.now(UTC)
         route = self._scope.get("route")
+        request_id: object = self._scope.get("state", {}).get("request_id")
         fields = {
             "method": self._scope["method"],
             "route": route.path_format if isinstance(route, APIRoute) else "-",
@@ -53,7 +53,7 @@ class RequestLog:
             "finished_at": finished_at.isoformat(timespec="milliseconds"),
             "duration_ms": duration_ms,
             "response_complete": complete,
-            "request_id": self._request_id,
+            "request_id": request_id if isinstance(request_id, str) else uuid4().hex,
         }
         self._logger.info(
             "Papilio %(method)s %(route)s status=%(status)s duration=%(duration_ms).2fms "

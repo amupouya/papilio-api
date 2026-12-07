@@ -1,3 +1,4 @@
 from .logging import RequestLoggingMiddleware
+from .request_id import RequestIDMiddleware
 
-__all__ = ["RequestLoggingMiddleware"]
+__all__ = ["RequestIDMiddleware", "RequestLoggingMiddleware"]
