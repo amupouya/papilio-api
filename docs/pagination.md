@@ -26,7 +26,7 @@ development wheel and Uvicorn. Save this example as `app.py`.
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
-from papilio_api.fastapi import Controller, FastAPI, get
+from papilio_api.fastapi import Controller, FastAPI, get, problem_handlers
 from papilio_api.fastapi.inputs import Field, Query, Request
 from papilio_api.fastapi.pagination import PageLinks, PageQry, page_links
 from papilio_api.pagination import PagerMeta
@@ -61,7 +61,7 @@ class ReportsController(Controller):
         return Page(data=items, meta=meta)
 
 
-app = FastAPI(controllers=[ReportsController])
+app = FastAPI(controllers=[ReportsController], exception_handlers=problem_handlers())
 ```
 
 ```bash
@@ -96,3 +96,40 @@ from its own data source. `page_links()` updates the `page` query parameter
 and preserves the other query values, including repeated filters. Missing
 adjacent pages have `null` links. Use the [JSON response models](responses.md)
 with this metadata or your own metadata type.
+
+## Cursor pages
+
+Use `Page[T, CursorMeta]` when the data source supplies tokens for adjacent
+pages. Add this route to the same `app.py` to see how the client passes a
+token back. In this example a dictionary stands in for the data source.
+
+```python
+from papilio_api.errors import BadRequestError
+from papilio_api.pagination import CursorMeta
+
+REPORT_FEED = {
+    None: (["daily"], CursorMeta(next_cursor="weekly+next")),
+    "weekly+next": (["weekly"], CursorMeta(prev_cursor="daily+prev")),
+    "daily+prev": (["daily"], CursorMeta(next_cursor="weekly+next")),
+}
+
+
+@app.get("/report-feed")
+async def report_feed(cursor: str | None = None) -> Page[str, CursorMeta]:
+    page = REPORT_FEED.get(cursor)
+    if page is None:
+        raise BadRequestError("Invalid cursor.")
+    items, meta = page
+    return Page(data=items, meta=meta)
+```
+
+```bash
+curl -sS 'http://127.0.0.1:8000/report-feed'
+curl -sSG 'http://127.0.0.1:8000/report-feed' --data-urlencode 'cursor=weekly+next'
+```
+
+The first request returns `daily` with `next_cursor` set to `weekly+next`.
+The second returns `weekly` with `next_cursor` set to `null` and
+`prev_cursor` set to `daily+prev`. Your data source defines the ordering,
+interprets the tokens, and returns `None` for a missing neighbour. You can
+make a URL from a token with `request.url.include_query_params(cursor=token)`.

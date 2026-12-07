@@ -1,3 +1,3 @@
-from ._meta import PagerMeta
+from ._meta import CursorMeta, PagerMeta
 
-__all__ = ["PagerMeta"]
+__all__ = ["CursorMeta", "PagerMeta"]

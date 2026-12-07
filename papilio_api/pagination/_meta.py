@@ -28,3 +28,11 @@ class PagerMeta:
             has_prev=1 < page <= total_pages + 1,
             has_next=page < total_pages,
         )
+
+
+@dataclass(frozen=True, slots=True)
+class CursorMeta:
+    """Application-provided tokens for adjacent pages."""
+
+    next_cursor: str | None = None
+    prev_cursor: str | None = None

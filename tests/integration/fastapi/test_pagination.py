@@ -7,7 +7,7 @@ import pytest
 from papilio_api.fastapi import Controller, FastAPI, get
 from papilio_api.fastapi.inputs import Field, Query, Request
 from papilio_api.fastapi.pagination import PageLinks, PageQry, page_links
-from papilio_api.pagination import PagerMeta
+from papilio_api.pagination import CursorMeta, PagerMeta
 from papilio_api.responses.pydantic import Page
 
 
@@ -96,3 +96,30 @@ async def test_page_query_and_links_keep_sort_and_repeated_filters() -> None:
 
     parameters = app.openapi()["paths"]["/reports"]["get"]["parameters"]
     assert {parameter["name"] for parameter in parameters} == {"page", "per_page", "sort", "tag"}
+
+
+@pytest.mark.anyio
+async def test_cursor_tokens_round_trip_through_a_native_page_response() -> None:
+    app = FastAPI()
+
+    @app.get("/reports")
+    async def report_feed(cursor: str | None = None) -> Page[str, CursorMeta]:
+        if cursor == "weekly+next":
+            return Page(data=["weekly"], meta=CursorMeta(prev_cursor="daily+prev"))
+        return Page(data=["daily"], meta=CursorMeta(next_cursor="weekly+next"))
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        first = await client.get("/reports")
+        assert first.status_code == 200
+        assert first.json() == {
+            "data": ["daily"],
+            "meta": {"next_cursor": "weekly+next", "prev_cursor": None},
+        }
+        last = await client.get("/reports", params={"cursor": first.json()["meta"]["next_cursor"]})
+
+    assert last.status_code == 200
+    assert last.json() == {
+        "data": ["weekly"],
+        "meta": {"next_cursor": None, "prev_cursor": "daily+prev"},
+    }
