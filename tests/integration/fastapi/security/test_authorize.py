@@ -6,7 +6,7 @@ import httpx
 import pytest
 from dishka import Provider, Scope, make_async_container
 
-from papilio_api.errors import NotFoundError
+from papilio_api.errors import NotFoundError, TooManyRequestsError
 from papilio_api.fastapi import Controller, Depends, FastAPI, get, post, problem_handlers
 from papilio_api.fastapi.dependencies.dishka import FromDishka, inject, setup_dishka
 from papilio_api.fastapi.inputs import Request
@@ -49,6 +49,8 @@ async def test_controller_and_handler_permissions_run_before_the_users_quota() -
     def quota_key(request: Request) -> str:
         return str(request.state.user_id)
 
+    quota_example = TooManyRequestsError(meta={"limit": 1, "remaining": 0})
+
     class Reports(Controller):
         path = "/reports"
         dependencies = (Depends(can_read), Depends(bind_quota_identity))
@@ -57,7 +59,26 @@ async def test_controller_and_handler_permissions_run_before_the_users_quota() -
         async def list_reports(self, user: Annotated[User, Depends(current_user)]) -> str:
             return user.id
 
-        @post("/export", dependencies=[Depends(can_export)], rate_limit="1/minute")
+        @post(
+            "/export",
+            dependencies=[Depends(can_export)],
+            rate_limit="1/minute",
+            responses={
+                401: {
+                    "headers": {
+                        "WWW-Authenticate": {"schema": {"type": "string"}, "example": "Bearer"}
+                    },
+                    "content": {"application/json": {"example": {"detail": "Not authenticated"}}},
+                },
+                403: {"content": {"application/json": {"example": {"detail": "Forbidden"}}}},
+                429: {
+                    "headers": {"Retry-After": {"schema": {"type": "integer", "minimum": 0}}},
+                    "content": {
+                        "application/problem+json": {"example": quota_example.to_problem()}
+                    },
+                },
+            },
+        )
         async def export(self, user: Annotated[User, Depends(can_export)]) -> str:
             exported_by.append(user.id)
             return user.id
@@ -73,6 +94,7 @@ async def test_controller_and_handler_permissions_run_before_the_users_quota() -
         another = await client.post(
             "/reports/export", headers={"Authorization": "Bearer another-exporter"}
         )
+        openapi = await client.get("/openapi.json")
 
     assert missing.status_code == 401
     assert no_read.status_code == no_export.status_code == 403
@@ -81,6 +103,22 @@ async def test_controller_and_handler_permissions_run_before_the_users_quota() -
     assert limited.status_code == 429
     assert verified == ["outsider", "reader", "exporter", "exporter", "another-exporter"]
     assert exported_by == ["alice", "bob"]
+
+    operation = openapi.json()["paths"]["/reports/export"]["post"]
+    assert operation["security"] == [{"HTTPBearer": []}]
+    responses = operation["responses"]
+    for rejected in (missing, no_export, limited):
+        documented = responses[str(rejected.status_code)]
+        media_type = rejected.headers["content-type"]
+        assert set(documented["content"]) == {media_type}
+        assert documented["content"][media_type]["example"] == rejected.json()
+    assert (
+        responses["401"]["headers"]["WWW-Authenticate"]["example"]
+        == missing.headers["www-authenticate"]
+    )
+    retry_after = responses["429"]["headers"]["Retry-After"]["schema"]
+    assert retry_after["type"] == "integer"
+    assert int(limited.headers["retry-after"]) >= retry_after["minimum"]
 
 
 class ReportOwners:

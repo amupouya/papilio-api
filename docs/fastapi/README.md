@@ -115,6 +115,6 @@ as multipart form data.
 
 Continue with [JSON responses](../responses.md), [pagination metadata](../pagination.md),
 [file streaming](files.md), [request logging](logging.md), [request IDs](request-id.md),
-[request validation and write routes](validation.md),
+[request validation and write routes](validation.md), [OpenAPI error responses](openapi.md),
 [middleware](middleware.md), [authentication](authentication.md), [authorization](authorization.md),
 [Dishka injection](dishka.md), or the [Papilio FastAPI CLI](cli.md).

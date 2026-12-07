@@ -3,6 +3,7 @@ import pytest
 from pydantic import field_validator
 from pydantic_core import PydanticCustomError
 
+from papilio_api.errors import InvalidInputError, ValidationIssue
 from papilio_api.fastapi import BaseIn, Controller, FastAPI, post, problem_handlers
 from papilio_api.fastapi.errors import RequestValidationError
 
@@ -23,9 +24,22 @@ class ProfileIn(BaseIn):
 @pytest.mark.anyio
 async def test_validation_opt_in_maps_native_issues_for_each_batch_item() -> None:
     handled: list[int] = []
+    issues = [
+        ValidationIssue(("body", 0, "name"), "Choose a public profile name.", "reserved_name"),
+        ValidationIssue(("body", 1, "name"), "Field required", "missing"),
+    ]
+    example = InvalidInputError(issues, "One or more request fields are invalid.")
 
     class Profiles(Controller):
-        @post("/profiles/batch")
+        @post(
+            "/profiles/batch",
+            responses={
+                422: {
+                    "description": "Invalid profile batch",
+                    "content": {"application/problem+json": {"example": example.to_problem()}},
+                }
+            },
+        )
         async def create(self, data: list[ProfileIn]) -> list[ProfileIn]:
             handled.append(len(data))
             return data
@@ -37,6 +51,7 @@ async def test_validation_opt_in_maps_native_issues_for_each_batch_item() -> Non
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         accepted = await client.post("/profiles/batch", json=[{"name": "Alice"}])
         rejected = await client.post("/profiles/batch", json=invalid_data)
+        openapi = await client.get("/openapi.json")
 
     native_app = FastAPI(controllers=[Profiles])
     native_transport = httpx.ASGITransport(app=native_app)
@@ -56,6 +71,11 @@ async def test_validation_opt_in_maps_native_issues_for_each_batch_item() -> Non
         for item in native.json()["detail"]
     ]
     assert problem["errors"][1]["location"] == ["body", 1, "name"]
+    response = openapi.json()["paths"]["/profiles/batch"]["post"]["responses"]["422"]
+    assert response["description"] == "Invalid profile batch"
+    media_type = rejected.headers["content-type"]
+    assert set(response["content"]) == {media_type}
+    assert response["content"][media_type]["example"] == problem
 
 
 @pytest.mark.anyio
