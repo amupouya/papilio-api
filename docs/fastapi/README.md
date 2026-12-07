@@ -115,7 +115,7 @@ with `async for chunk in request.stream()`. Use `UploadFile` for files sent
 as multipart form data.
 
 Continue with [FastAPI responses](responses.md), [JSON response models](../responses.md),
-[pagination metadata](../pagination.md),
+[pagination metadata](../pagination.md), [conditional requests](conditional.md),
 [file streaming](files.md), [request logging](logging.md), [request IDs](request-id.md),
 [request validation and write routes](validation.md), [OpenAPI error responses](openapi.md),
 [middleware](middleware.md), [authentication](authentication.md), [authorization](authorization.md),
