@@ -1,13 +1,12 @@
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Mapping
 
 from papilio_api.errors import HTTPError
 from papilio_api.responses.pydantic import DefaultError
 
-from .._native import Request, RequestValidationError, Response
+from .._native import ExceptionHandlers, Request, RequestValidationError, Response
 from ._validation import invalid_request
 
 _HTTPError = HTTPError[Mapping[str, object] | None]
-_Handler = Callable[..., Awaitable[Response]]
 
 
 def problem_response(error: _HTTPError) -> Response:
@@ -30,9 +29,9 @@ async def _handle_validation(_request: Request, error: RequestValidationError) -
     return problem_response(problem)
 
 
-def problem_handlers(*, validation: bool = False) -> dict[type[Exception], _Handler]:
+def problem_handlers(*, validation: bool = False) -> ExceptionHandlers:
     """Return Problem Details handlers and optionally include request validation errors."""
-    handlers: dict[type[Exception], _Handler] = {HTTPError: handle_problem}
+    handlers: ExceptionHandlers = {HTTPError: handle_problem}
     if validation:
         handlers[RequestValidationError] = _handle_validation
     return handlers

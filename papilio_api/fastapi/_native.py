@@ -1,3 +1,5 @@
+from collections.abc import Callable, Coroutine
+
 try:
     from fastapi import (
         APIRouter,
@@ -27,6 +29,8 @@ except ModuleNotFoundError as error:
         name=error.name,
     ) from error
 
+ExceptionHandlers = dict[int | type[Exception], Callable[..., Coroutine[object, object, Response]]]
+
 __all__ = [
     "APIRoute",
     "APIRouter",
@@ -34,6 +38,7 @@ __all__ = [
     "Cookie",
     "Dependency",
     "Depends",
+    "ExceptionHandlers",
     "File",
     "FileResponse",
     "Form",

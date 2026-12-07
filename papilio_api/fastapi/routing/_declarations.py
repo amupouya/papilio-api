@@ -1,6 +1,8 @@
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, TypeVar
+from typing import TypeVar, Unpack
+
+from ._options import RouteOptions
 
 _Handler = TypeVar("_Handler", bound=Callable[..., object])
 
@@ -10,7 +12,7 @@ class _Route:
     path: str
     methods: tuple[str, ...]
     rate_limit: str | None
-    options: dict[str, Any]
+    options: RouteOptions
 
 
 def declared_routes(handler: object) -> tuple[_Route, ...]:
@@ -22,7 +24,7 @@ def api_route(
     *,
     methods: list[str] | tuple[str, ...],
     rate_limit: str | None = None,
-    **options: Any,
+    **options: Unpack[RouteOptions],
 ) -> Callable[[_Handler], _Handler]:
     """Declare a controller method as a route with native FastAPI options."""
     definition = _Route(path, tuple(methods), rate_limit, options)
@@ -36,35 +38,35 @@ def api_route(
 
 
 def get(
-    path: str, *, rate_limit: str | None = None, **options: Any
+    path: str, *, rate_limit: str | None = None, **options: Unpack[RouteOptions]
 ) -> Callable[[_Handler], _Handler]:
     """Declare a GET controller method."""
     return api_route(path, methods=("GET",), rate_limit=rate_limit, **options)
 
 
 def post(
-    path: str, *, rate_limit: str | None = None, **options: Any
+    path: str, *, rate_limit: str | None = None, **options: Unpack[RouteOptions]
 ) -> Callable[[_Handler], _Handler]:
     """Declare a POST controller method."""
     return api_route(path, methods=("POST",), rate_limit=rate_limit, **options)
 
 
 def put(
-    path: str, *, rate_limit: str | None = None, **options: Any
+    path: str, *, rate_limit: str | None = None, **options: Unpack[RouteOptions]
 ) -> Callable[[_Handler], _Handler]:
     """Declare a PUT controller method."""
     return api_route(path, methods=("PUT",), rate_limit=rate_limit, **options)
 
 
 def patch(
-    path: str, *, rate_limit: str | None = None, **options: Any
+    path: str, *, rate_limit: str | None = None, **options: Unpack[RouteOptions]
 ) -> Callable[[_Handler], _Handler]:
     """Declare a PATCH controller method."""
     return api_route(path, methods=("PATCH",), rate_limit=rate_limit, **options)
 
 
 def delete(
-    path: str, *, rate_limit: str | None = None, **options: Any
+    path: str, *, rate_limit: str | None = None, **options: Unpack[RouteOptions]
 ) -> Callable[[_Handler], _Handler]:
     """Declare a DELETE controller method."""
     return api_route(path, methods=("DELETE",), rate_limit=rate_limit, **options)
@@ -73,15 +75,9 @@ def delete(
 def query(
     path: str,
     *,
-    include_in_schema: bool = False,
     rate_limit: str | None = None,
-    **options: Any,
+    **options: Unpack[RouteOptions],
 ) -> Callable[[_Handler], _Handler]:
     """Declare a read-only HTTP QUERY method with an optional request body."""
-    return api_route(
-        path,
-        methods=("QUERY",),
-        include_in_schema=include_in_schema,
-        rate_limit=rate_limit,
-        **options,
-    )
+    options.setdefault("include_in_schema", False)
+    return api_route(path, methods=("QUERY",), rate_limit=rate_limit, **options)

@@ -1,9 +1,10 @@
 from collections.abc import Callable, Sequence
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Unpack
 
 from .._native import NativeFastAPI, Request
 from ..middleware.rate_limit._binding import controller_limit_factory
 from ._controller import Controller, controller_router
+from ._options import AppOptions
 
 if TYPE_CHECKING:
     from limits.aio.strategies import RateLimiter
@@ -18,7 +19,7 @@ class FastAPI(NativeFastAPI):
         controllers: Sequence[type[Controller]] = (),
         rate_limit_strategy: "RateLimiter | None" = None,
         rate_limit_key: Callable[[Request], str] | None = None,
-        **options: Any,
+        **options: Unpack[AppOptions["FastAPI"]],
     ) -> None:
         super().__init__(**options)
         bind_limit = controller_limit_factory(

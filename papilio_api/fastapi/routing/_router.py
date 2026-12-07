@@ -1,7 +1,8 @@
 from collections.abc import Callable
-from typing import Any, TypeVar
+from typing import TypeVar, Unpack
 
 from .._native import APIRouter
+from ._options import QueryOptions
 
 _Handler = TypeVar("_Handler", bound=Callable[..., object])
 
@@ -9,13 +10,7 @@ _Handler = TypeVar("_Handler", bound=Callable[..., object])
 class Router(APIRouter):
     """FastAPI router with an HTTP QUERY decorator."""
 
-    def query(
-        self, path: str, *, include_in_schema: bool = False, **options: Any
-    ) -> Callable[[_Handler], _Handler]:
+    def query(self, path: str, **options: Unpack[QueryOptions]) -> Callable[[_Handler], _Handler]:
         """Register a QUERY route through FastAPI's native route API."""
-        return self.api_route(
-            path,
-            methods=["QUERY"],
-            include_in_schema=include_in_schema,
-            **options,
-        )
+        options.setdefault("include_in_schema", False)
+        return self.api_route(path, methods=["QUERY"], **options)
