@@ -14,6 +14,7 @@ from ._client import (
     UnsupportedMediaType,
 )
 from ._http import HTTPError
+from ._meta import ConflictMeta, NotFoundMeta, RateLimitMeta
 from ._server import BadGateway, GatewayTimeout, InternalServerError, ServiceUnavailable
 from ._validation import InvalidInput, ValidationIssue
 
@@ -21,6 +22,7 @@ __all__ = [
     "BadGateway",
     "BadRequest",
     "Conflict",
+    "ConflictMeta",
     "Forbidden",
     "GatewayTimeout",
     "Gone",
@@ -30,9 +32,11 @@ __all__ = [
     "MethodNotAllowed",
     "NotAcceptable",
     "NotFound",
+    "NotFoundMeta",
     "PayloadTooLarge",
     "PreconditionFailed",
     "ProblemDetails",
+    "RateLimitMeta",
     "ServiceUnavailable",
     "TooManyRequests",
     "Unauthorized",

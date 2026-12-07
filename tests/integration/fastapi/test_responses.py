@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from papilio_api.errors import NotFound
 from papilio_api.fastapi import Controller, FastAPI, get, problem_handlers
 from papilio_api.pagination import PagerMeta
-from papilio_api.responses import Page, Result, ResultMeta
+from papilio_api.responses.pydantic import Page, Result, ResultMeta
 
 
 class ReportOut(BaseModel):
@@ -25,26 +25,31 @@ class ReportsMeta:
     sorts: list[str]
 
 
+ReportResult = Result[ReportOut]
+LatestReport = ResultMeta[ReportOut, ReportMeta]
+ReportsPage = Page[ReportOut, ReportsMeta]
+
+
 class ReportsController(Controller):
     @get("/reports/latest")
-    async def latest(self) -> ResultMeta[ReportOut, ReportMeta]:
+    async def latest(self) -> LatestReport:
         report = ReportOut(id=1)
         meta = ReportMeta(locale="fa")
-        return ResultMeta(data=report, meta=meta)
+        return LatestReport(data=report, meta=meta)
 
     @get("/reports/{report_id}")
-    async def read(self, report_id: int) -> Result[ReportOut]:
+    async def read(self, report_id: int) -> ReportResult:
         if report_id != 1:
             raise NotFound("Report was not found.", code="report_not_found")
         report = ReportOut(id=report_id)
-        return Result(data=report)
+        return ReportResult(data=report)
 
     @get("/reports")
-    async def list_reports(self) -> Page[ReportOut, ReportsMeta]:
+    async def list_reports(self) -> ReportsPage:
         pager = PagerMeta.from_total(page=1, per_page=20, total=1)
         meta = ReportsMeta(pager=pager, sorts=["id"])
         report = ReportOut(id=1)
-        return Page(data=[report], meta=meta)
+        return ReportsPage(data=[report], meta=meta)
 
 
 @pytest.mark.anyio

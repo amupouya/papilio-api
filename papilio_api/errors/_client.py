@@ -2,15 +2,16 @@ from collections.abc import Mapping, Sequence
 from http import HTTPStatus
 
 from ._http import HTTPError, with_header
+from ._meta import ConflictMeta, NotFoundMeta, RateLimitMeta
 
 
-class BadRequest(HTTPError):
+class BadRequest(HTTPError[None]):
     """The request could not be understood."""
 
     status_code = HTTPStatus.BAD_REQUEST
 
 
-class Unauthorized(HTTPError):
+class Unauthorized(HTTPError[None]):
     """Authentication is required for the resource."""
 
     status_code = HTTPStatus.UNAUTHORIZED
@@ -27,19 +28,19 @@ class Unauthorized(HTTPError):
         super().__init__(detail, code=code, headers=auth_headers)
 
 
-class Forbidden(HTTPError):
+class Forbidden(HTTPError[None]):
     """Access to the resource was denied."""
 
     status_code = HTTPStatus.FORBIDDEN
 
 
-class NotFound(HTTPError):
+class NotFound(HTTPError[NotFoundMeta]):
     """The requested resource could not be found."""
 
     status_code = HTTPStatus.NOT_FOUND
 
 
-class MethodNotAllowed(HTTPError):
+class MethodNotAllowed(HTTPError[None]):
     """The resource does not support the requested HTTP method."""
 
     status_code = HTTPStatus.METHOD_NOT_ALLOWED
@@ -57,43 +58,43 @@ class MethodNotAllowed(HTTPError):
         super().__init__(detail, code=code, headers=method_headers)
 
 
-class NotAcceptable(HTTPError):
+class NotAcceptable(HTTPError[None]):
     """The resource cannot produce a representation acceptable to the client."""
 
     status_code = HTTPStatus.NOT_ACCEPTABLE
 
 
-class Conflict(HTTPError):
+class Conflict(HTTPError[ConflictMeta]):
     """The request conflicts with the current resource state."""
 
     status_code = HTTPStatus.CONFLICT
 
 
-class Gone(HTTPError):
+class Gone(HTTPError[None]):
     """The resource is no longer available."""
 
     status_code = HTTPStatus.GONE
 
 
-class PreconditionFailed(HTTPError):
+class PreconditionFailed(HTTPError[None]):
     """A condition supplied with the request failed."""
 
     status_code = HTTPStatus.PRECONDITION_FAILED
 
 
-class PayloadTooLarge(HTTPError):
+class PayloadTooLarge(HTTPError[None]):
     """The request content exceeds the accepted size."""
 
     status_code = HTTPStatus.REQUEST_ENTITY_TOO_LARGE
 
 
-class UnsupportedMediaType(HTTPError):
+class UnsupportedMediaType(HTTPError[None]):
     """The resource does not accept the request media type."""
 
     status_code = HTTPStatus.UNSUPPORTED_MEDIA_TYPE
 
 
-class TooManyRequests(HTTPError):
+class TooManyRequests(HTTPError[RateLimitMeta]):
     """The caller exceeded a request limit."""
 
     status_code = HTTPStatus.TOO_MANY_REQUESTS
@@ -105,10 +106,11 @@ class TooManyRequests(HTTPError):
         retry_after: int | None = None,
         code: str | None = None,
         headers: Mapping[str, str] | None = None,
+        meta: RateLimitMeta | None = None,
     ) -> None:
         if retry_after is not None:
             if retry_after < 0:
                 raise ValueError("retry_after must be non-negative.")
             seconds = str(retry_after)
             headers = with_header(headers, "Retry-After", seconds)
-        super().__init__(detail, code=code, headers=headers)
+        super().__init__(detail, code=code, headers=headers, meta=meta)

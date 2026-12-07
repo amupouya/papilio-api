@@ -1,11 +1,25 @@
+from __future__ import annotations
+
 from collections.abc import Mapping
 from http import HTTPStatus
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar, Generic, TypeVar, overload
 
 from ..responses import Error
+from ..responses.dataclass import Error as DataclassError
+
+if TYPE_CHECKING:
+    from msgspec import Struct
+    from pydantic import BaseModel
+
+    from ..responses.msgspec import Error as MsgspecError
+    from ..responses.pydantic import Error as PydanticError
+
+_Meta = TypeVar("_Meta", bound=Mapping[str, object] | None, covariant=True)
+_Model = TypeVar("_Model", bound="BaseModel")
+_Struct = TypeVar("_Struct", bound="Struct")
 
 
-class HTTPError(Exception):
+class HTTPError(Exception, Generic[_Meta]):
     """An explicit HTTP error with a detail safe to send to the caller."""
 
     status_code: ClassVar[HTTPStatus] = HTTPStatus.INTERNAL_SERVER_ERROR
@@ -18,13 +32,19 @@ class HTTPError(Exception):
         problem_type: str = "about:blank",
         instance: str | None = None,
         headers: Mapping[str, str] | None = None,
+        meta: _Meta | None = None,
     ) -> None:
         self.detail = self.status_code.phrase if detail is None else detail
         self.code = code
         self.problem_type = problem_type
         self.instance = instance
         self.headers = headers
+        self._meta = meta
         super().__init__(self.detail)
+
+    @property
+    def meta(self) -> _Meta | None:
+        return self._meta
 
     def to_problem(self) -> Error:
         """Return the RFC 9457 representation of this error."""
@@ -38,7 +58,44 @@ class HTTPError(Exception):
             problem["code"] = self.code
         if self.instance is not None:
             problem["instance"] = self.instance
+        if self.meta is not None:
+            problem["meta"] = self.meta
         return problem
+
+    def as_dataclass(self) -> DataclassError[Mapping[str, object]]:
+        """Return the public error as a standard-library dataclass."""
+        return DataclassError(**self.to_problem())
+
+    @overload
+    def as_pydantic(self) -> PydanticError[dict[str, object]]: ...
+
+    @overload
+    def as_pydantic(self, model: type[_Model]) -> _Model: ...
+
+    def as_pydantic(self, model: type[BaseModel] | None = None) -> BaseModel:
+        """Validate the public error body with a Pydantic model."""
+        if model is None:
+            from ..responses.pydantic import DefaultError
+
+            model = DefaultError
+        return model.model_validate(self.to_problem())
+
+    @overload
+    def as_msgspec(self) -> MsgspecError[dict[str, object]]: ...
+
+    @overload
+    def as_msgspec(self, model: type[_Struct]) -> _Struct: ...
+
+    def as_msgspec(self, model: type[Struct] | None = None) -> Struct:
+        """Convert the public error body into a msgspec Struct."""
+        if model is None:
+            from ..responses.msgspec import DefaultError
+
+            model = DefaultError
+
+        from msgspec import convert
+
+        return convert(self.to_problem(), type=model)
 
 
 def with_header(headers: Mapping[str, str] | None, name: str, value: str) -> dict[str, str]:

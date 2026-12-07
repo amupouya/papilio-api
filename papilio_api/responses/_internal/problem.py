@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from typing import NotRequired, TypedDict
 
 
@@ -19,3 +20,4 @@ class Error(TypedDict):
     instance: NotRequired[str]
     code: NotRequired[str]
     errors: NotRequired[list[ValidationIssueDetails]]
+    meta: NotRequired[Mapping[str, object]]

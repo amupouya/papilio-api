@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from http import HTTPStatus
 
 from ..responses import Error
-from ..responses._error import ValidationIssueDetails
+from ..responses._internal.problem import ValidationIssueDetails
 from ._http import HTTPError
 
 
@@ -22,7 +22,7 @@ class ValidationIssue:
         return details
 
 
-class InvalidInput(HTTPError):
+class InvalidInput(HTTPError[None]):
     """The request content could be read but fails application validation."""
 
     status_code = HTTPStatus.UNPROCESSABLE_ENTITY

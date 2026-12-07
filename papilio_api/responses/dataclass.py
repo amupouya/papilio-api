@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
+from ._internal.problem import ValidationIssueDetails
+
 _Item = TypeVar("_Item")
 _Meta = TypeVar("_Meta")
 
@@ -26,3 +28,17 @@ class Page(Generic[_Item, _Meta]):
 
     data: list[_Item]
     meta: _Meta
+
+
+@dataclass(frozen=True, slots=True)
+class Error(Generic[_Meta]):
+    """An RFC 9457 error body with optional typed metadata."""
+
+    type: str
+    title: str
+    status: int
+    detail: str
+    instance: str | None = None
+    code: str | None = None
+    errors: list[ValidationIssueDetails] | None = None
+    meta: _Meta | None = None
