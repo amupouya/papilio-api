@@ -21,7 +21,8 @@ class FastAPI(NativeFastAPI):
         rate_limit_key: Callable[[Request], str] | None = None,
         **options: Unpack[AppOptions["FastAPI"]],
     ) -> None:
-        super().__init__(**options)
+        # FastAPI reads the OpenAPI metadata from ordinary dictionaries.
+        super().__init__(**options)  # pyright: ignore[reportArgumentType]
         self._bind_limit = controller_limit_factory(
             self, strategy=rate_limit_strategy, key=rate_limit_key
         )

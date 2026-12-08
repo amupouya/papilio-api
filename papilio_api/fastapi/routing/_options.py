@@ -1,10 +1,11 @@
 from collections.abc import Callable, Sequence
 from enum import Enum
-from typing import Generic, TypedDict, TypeVar
+from typing import Generic, Required, TypedDict, TypeVar
 
 from fastapi.datastructures import DefaultPlaceholder
 from fastapi.telemetry import TelemetryConfig
 from fastapi.types import IncEx
+from pydantic import AnyUrl
 from starlette.middleware import Middleware
 from starlette.routing import BaseRoute
 from starlette.types import Lifespan
@@ -61,6 +62,41 @@ class QueryOptions(_RouteOptions, total=False):
     generate_unique_id_function: Callable[[APIRoute], str]
 
 
+class ContactOptions(TypedDict, total=False):
+    name: str | None
+    url: str | AnyUrl | None
+    email: str | None
+
+
+class LicenseOptions(TypedDict, total=False):
+    name: Required[str]
+    identifier: str | None
+    url: str | AnyUrl | None
+
+
+class ExternalDocumentationOptions(TypedDict, total=False):
+    url: Required[str | AnyUrl]
+    description: str | None
+
+
+class TagOptions(TypedDict, total=False):
+    name: Required[str]
+    description: str | None
+    externalDocs: ExternalDocumentationOptions | None
+
+
+class ServerVariableOptions(TypedDict, total=False):
+    default: Required[str]
+    enum: list[str] | None
+    description: str | None
+
+
+class ServerOptions(TypedDict, total=False):
+    url: Required[str | AnyUrl]
+    description: str | None
+    variables: dict[str, ServerVariableOptions] | None
+
+
 class AppOptions(TypedDict, Generic[_App], total=False):
     """Keyword options forwarded to FastAPI's application constructor."""
 
@@ -72,8 +108,8 @@ class AppOptions(TypedDict, Generic[_App], total=False):
     description: str
     version: str
     openapi_url: str | None
-    openapi_tags: list[dict[str, object]] | None
-    servers: list[dict[str, object]] | None
+    openapi_tags: list[TagOptions] | list[dict[str, object]] | None
+    servers: list[ServerOptions] | list[dict[str, object]] | None
     dependencies: Sequence[Dependency] | None
     default_response_class: type[Response]
     redirect_slashes: bool
@@ -87,8 +123,8 @@ class AppOptions(TypedDict, Generic[_App], total=False):
     on_shutdown: Sequence[Callable[[], object]] | None
     lifespan: Lifespan[_App] | None
     terms_of_service: str | None
-    contact: dict[str, object] | None
-    license_info: dict[str, object] | None
+    contact: ContactOptions | dict[str, object] | None
+    license_info: LicenseOptions | dict[str, object] | None
     root_path: str
     root_path_in_servers: bool
     responses: dict[int | str, dict[str, object]] | None
@@ -99,7 +135,7 @@ class AppOptions(TypedDict, Generic[_App], total=False):
     swagger_ui_parameters: dict[str, object] | None
     generate_unique_id_function: Callable[[APIRoute], str]
     separate_input_output_schemas: bool
-    openapi_external_docs: dict[str, object] | None
+    openapi_external_docs: ExternalDocumentationOptions | dict[str, object] | None
     strict_content_type: bool
     max_body_size: int | None
     form_limits: _FormLimits | None

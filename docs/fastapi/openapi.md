@@ -96,6 +96,21 @@ four declared errors. To describe a different error on a route, set that route's
 `responses=` entry to match the body its handler returns. Add a `schema` to the
 media type entry if the client needs generated types for the error body.
 
+## Application metadata
+
+Pass native OpenAPI metadata to `FastAPI`. Run the app and open
+`/openapi.json` to see the contact under `info` and the tag under `tags`.
+
+```python
+from papilio_api.fastapi import FastAPI
+
+app = FastAPI(
+    title="Reports API",
+    contact={"name": "Reports team", "email": "reports@example.com"},
+    openapi_tags=[{"name": "reports", "description": "Generated reports"}],
+)
+```
+
 ## HTTP QUERY
 
 FastAPI 0.165.2 serves QUERY bodies over HTTP and generates OpenAPI 3.1. Setting
