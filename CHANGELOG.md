@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Add typed FastAPI OpenAPI metadata for contacts, licenses, tags, servers, and external documentation.
+
 ## 0.1.0
 
 The first public release of Papilio API brings reusable HTTP tools to modular Python applications built on FastAPI or Litestar.
