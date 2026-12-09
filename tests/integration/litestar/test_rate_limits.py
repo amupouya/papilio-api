@@ -1,7 +1,6 @@
 from os import getenv
 from uuid import uuid4
 
-import httpx
 import pytest
 from litestar.testing import AsyncTestClient
 
@@ -40,14 +39,17 @@ async def test_litestar_can_use_a_redis_algorithm() -> None:
     from papilio_api.ratelimit.redis import Redis
 
     prefix = f"test:{uuid4().hex}"
-    async with Client.from_url(url) as db:
-        redis = Redis(db, prefix=prefix)
-        rule = redis.token("1/minute", burst=1)
-        app = Litestar(route_handlers=[reports], middleware=[RedisLimit(quota=rule)])
-        transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-            assert (await client.get("/reports")).status_code == 200
-            denied = await client.get("/reports")
+    db = Client.from_url(url)
+    redis = Redis(db, prefix=prefix)
+    rule = redis.token("1/minute", burst=1)
+    app = Litestar(
+        route_handlers=[reports],
+        middleware=[RedisLimit(quota=rule)],
+        on_shutdown=[db.aclose],
+    )
+    async with AsyncTestClient(app) as client:
+        assert (await client.get("/reports")).status_code == 200
+        denied = await client.get("/reports")
 
     assert denied.status_code == 429
     assert denied.json()["meta"] == {"limit": 1, "remaining": 0}
