@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2
 
 - Select Memory or Redis quota algorithms on existing FastAPI route or
   controller declarations. Plain string quotas and native strategies still work.
