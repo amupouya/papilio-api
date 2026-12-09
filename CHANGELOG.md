@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Show the shared Papilio CLI banner for interactive FastAPI startup while
+  preserving native FastAPI and Uvicorn options and logs.
+
 ## 0.1.1
 
 - Add typed FastAPI OpenAPI metadata for contacts, licenses, tags, servers, and external documentation.

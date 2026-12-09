@@ -1,10 +1,9 @@
 import sys
 from importlib.metadata import version
-from os import environ
 
 
 def main() -> None:
-    """Run the native FastAPI CLI with a Papilio startup title."""
+    """Run the native FastAPI CLI with a shared Papilio startup banner."""
     arguments = sys.argv[1:]
     if arguments in (["-V"], ["--version"]):
         print(version("papilio-api"))
@@ -24,13 +23,19 @@ def main() -> None:
         and not {"-h", "--help"}.intersection(arguments[1:])
         and sys.stderr.isatty()
     ):
-        from rich.console import Console
-        from rich.text import Text
+        try:
+            from papilio_cli import show_banner
+        except ModuleNotFoundError as error:
+            if error.name != "papilio_cli":
+                raise
+            print("papilio-fastapi: install papilio-api[fastapi-cli].", file=sys.stderr)
+            raise SystemExit(2) from None
 
-        title = Text("Papilio API ", style="bold bright_cyan")
-        title.append(version("papilio-api"), style="dim")
-        plain = bool(environ.get("NO_COLOR")) or environ.get("TERM") == "dumb"
-        console = Console(stderr=True, color_system=None if plain else "auto")
-        console.print(title)
+        mode = "development" if arguments[0] == "dev" else "production"
+        show_banner(
+            "papilio-api",
+            subtitle=f"Starting the {mode} server",
+            details={"Runtime": "FastAPI / Uvicorn", "Version": version("papilio-api")},
+        )
 
     run_fastapi()
