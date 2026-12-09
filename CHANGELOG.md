@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Select Memory or Redis quota algorithms on existing FastAPI route or
+  controller declarations. Plain string quotas and native strategies still work.
+- Add Memory and Redis middleware for FastAPI and Litestar, with shared rate-limit
+  policies and optional Papilio Redis integration.
 - Show the shared Papilio CLI banner for interactive FastAPI startup while
   preserving native FastAPI and Uvicorn options and logs.
 

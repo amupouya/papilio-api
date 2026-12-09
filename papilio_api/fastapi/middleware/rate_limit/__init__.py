@@ -1,4 +1,4 @@
-from ._middleware import RateLimitMiddleware
+from ._middleware import MemoryLimit, RateLimitMiddleware, RedisLimit
 from ._policy import RateLimit
 
-__all__ = ["RateLimit", "RateLimitMiddleware"]
+__all__ = ["MemoryLimit", "RateLimit", "RateLimitMiddleware", "RedisLimit"]

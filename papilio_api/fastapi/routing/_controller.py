@@ -1,11 +1,16 @@
+from __future__ import annotations
+
 from collections.abc import Callable, Sequence
 from enum import Enum
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from .._native import APIRoute, Dependency, Depends
 from ..middleware.rate_limit import RateLimit
 from ._declarations import declared_routes
 from ._router import Router
+
+if TYPE_CHECKING:
+    from papilio_api.ratelimit import Rule
 
 
 class Controller:
@@ -16,13 +21,13 @@ class Controller:
     dependencies: ClassVar[Sequence[Dependency]] = ()
     deprecated: ClassVar[bool | None] = None
     route_class: ClassVar[type[APIRoute]] = APIRoute
-    rate_limit: ClassVar[str | None] = None
+    rate_limit: ClassVar[str | Rule | None] = None
 
 
 def controller_router(
     controller_type: type[Controller],
     *,
-    bind_limit: Callable[[str, str], RateLimit],
+    bind_limit: Callable[[str | Rule, str], RateLimit],
     route_class: type[APIRoute] | None = None,
 ) -> Router:
     controller = controller_type()

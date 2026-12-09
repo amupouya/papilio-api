@@ -75,13 +75,38 @@ its own budget, and other routes that inherit the default share the list budget.
 To limit just one handler, set `rate_limit` only on its decorator. Separate
 route declarations can have separate budgets even when HTTP methods share a path.
 
-The default strategy is a fixed window in the app's local memory and uses the
-client address from FastAPI's request scope. Pass `rate_limit_strategy=` to
-`FastAPI` to supply a native async `limits` strategy. For shared budgets across
-workers, configure that strategy with a shared store such as `RedisStorage`
-and the same key prefix. Use separate storage prefixes for independent apps or
-environments that share a Redis database. Your application owns any supplied
-strategy and its storage lifecycle.
+A string quota still uses a fixed window in local memory. Select another
+algorithm or a shared Redis or Valkey quota on the same decorator. Install
+`papilio-api[fastapi-rate-limit,rate-limit-redis]` for Redis rules. Define
+`db` with the application's existing Papilio Redis client.
+
+```python
+from papilio_api.ratelimit import Memory
+from papilio_api.ratelimit.redis import Redis
+
+local = Memory()
+shared = Redis(db, prefix="reports:prod")
+
+
+class Reports(Controller):
+    @get("/reports", rate_limit=local.rolling("5/minute"))
+    async def reports(self) -> list[str]:
+        return ["daily"]
+
+    @post("/export", rate_limit=shared.token("10/minute", burst=2))
+    async def export(self) -> dict[str, str]:
+        return {"status": "queued"}
+
+
+app = FastAPI(controllers=[Reports])
+```
+
+A rule on a controller is shared by the handlers that inherit it. A rule on
+a route overrides it, even when both use different backends. Choose distinct
+Redis prefixes for independent applications or environments on one server.
+The application owns the client lifecycle. A connection error is not a
+quota denial. The existing `rate_limit_strategy=` option remains available
+for code that supplies an async `limits` strategy.
 
 Pass `rate_limit_key=` to `FastAPI` to read an identity established by your
 application. The callable takes a `Request` and returns a string. Populate the
@@ -139,20 +164,24 @@ on `request.state`. A key callable receives `Request` and returns a string.
 Choose a distinct `scope` for independent quotas. Reuse the same scope,
 quota and shared backend for a budget shared across workers.
 
-`MemoryStorage` keeps the budget in a single process. For shared budgets,
-create an async backend through `limits` at application setup. For example,
-install `redis` and use `RedisStorage(url, implementation="redispy")` with an
-`async+redis://` URL. The application owns the backend and strategy.
+For a prepared rule, use `RateLimit(shared.sliding("5/minute"), scope="reports")`
+instead. The `Depends` declaration is the same.
 
 ## Rate-limit the whole app
 
-For one policy across the application, register it as middleware.
+For one policy across the application, use the memory middleware or the
+Redis middleware. This is separate from route and controller quotas.
 
 ```python
-from papilio_api.fastapi.middleware import RateLimitMiddleware
+from papilio_api.fastapi.middleware import MemoryLimit, RedisLimit
 
-app.add_middleware(RateLimitMiddleware, limit=reports_limit)
+app.add_middleware(MemoryLimit, quota="60/minute")
+# Or, to share a quota across workers:
+# app.add_middleware(RedisLimit, quota="60/minute", db=db, prefix="reports:prod")
 ```
+
+Pass a Redis rule such as `shared.sliding("60/minute")` as `quota=` to use
+another algorithm. `RateLimitMiddleware(limit=reports_limit)` still works.
 
 The middleware returns its own Problem Details response when a request is
 rejected. Register request IDs, logging, and default headers after the

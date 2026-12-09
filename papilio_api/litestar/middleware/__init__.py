@@ -6,6 +6,7 @@ from litestar.middleware import ASGIMiddleware, DefineMiddleware
 from litestar.middleware.logging import LoggingMiddlewareConfig
 from litestar.middleware.rate_limit import RateLimitConfig
 
+from .rate_limit import MemoryLimit, RateLimitMiddleware, RedisLimit
 from .request_id import RequestID, RequestIDMiddleware, request_id
 
 __all__ = [
@@ -16,7 +17,10 @@ __all__ = [
     "CompressionConfig",
     "DefineMiddleware",
     "LoggingMiddlewareConfig",
+    "MemoryLimit",
     "RateLimitConfig",
+    "RateLimitMiddleware",
+    "RedisLimit",
     "RequestID",
     "RequestIDMiddleware",
     "request_id",

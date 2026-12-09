@@ -54,6 +54,6 @@ for that tag with `publish` enabled.
 The workflow checks the tag against the distribution, tests the wheel on all
 supported Python versions, and uploads the verified files to PyPI and GitHub
 Releases. PyPI uses a Trusted Publisher for `ci.yml` in the `pypi` environment.
-Papilio Relay announces the GitHub release using the repository's
+With `announce=true`, Papilio Relay announces the GitHub release using the repository's
 `TELEGRAM_BOT_TOKEN` secret and `TELEGRAM_CHANNEL` and
 `PAPILIO_RELAY_PROJECTS` variables.

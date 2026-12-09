@@ -1,0 +1,63 @@
+from __future__ import annotations
+
+from math import ceil
+from time import time
+from typing import TYPE_CHECKING
+from urllib.parse import quote
+
+from ._rule import Decision, Rule, Take, quota_item
+
+if TYPE_CHECKING:
+    from limits.aio.strategies import RateLimiter
+
+
+class Memory:
+    """Build local quotas without opening a connection."""
+
+    def __init__(self) -> None:
+        try:
+            from limits.aio.storage import MemoryStorage
+        except ModuleNotFoundError as error:
+            if error.name != "limits":
+                raise
+            raise ModuleNotFoundError(
+                "Install papilio-api[rate-limit] to use rate limiting.",
+                name="limits",
+            ) from error
+
+        self._storage = MemoryStorage()
+
+    def fixed(self, quota: str, /) -> Rule:
+        from limits.aio.strategies import FixedWindowRateLimiter
+
+        return native(quota, FixedWindowRateLimiter(self._storage))
+
+    def sliding(self, quota: str, /) -> Rule:
+        from limits.aio.strategies import SlidingWindowCounterRateLimiter
+
+        return native(quota, SlidingWindowCounterRateLimiter(self._storage))
+
+    def rolling(self, quota: str, /) -> Rule:
+        from limits.aio.strategies import MovingWindowRateLimiter
+
+        return native(quota, MovingWindowRateLimiter(self._storage))
+
+
+def native(quota: str, strategy: RateLimiter, /) -> Rule:
+    """Preserve existing native limits strategies and their storage."""
+    item = quota_item(quota)
+    allowed = Decision(True, item.amount)
+
+    def prepare(scope: str) -> Take:
+        namespace = quote(scope, safe="")
+
+        async def take(subject: str) -> Decision:
+            if await strategy.hit(item, namespace, subject):
+                return allowed
+            reset, remaining = await strategy.get_window_stats(item, namespace, subject)
+            wait = max(0, ceil((reset - time()) * 1_000))
+            return Decision(False, item.amount, remaining, wait)
+
+        return take
+
+    return Rule(prepare)

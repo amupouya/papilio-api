@@ -9,6 +9,10 @@ on:
         description: Publish the verified tag to PyPI and GitHub Releases
         type: boolean
         default: false
+      announce:
+        description: Announce the release on Telegram
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -73,7 +77,7 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install --upgrade 'pip>=25.1'
           wheels=(dist/*.whl)
-          .venv/bin/python -m pip install --group dev "${wheels[0]}[fastapi-cli,fastapi-cursor,fastapi-dishka,fastapi-rate-limit,litestar-cursor,litestar-dishka]"
+          .venv/bin/python -m pip install --group dev "${wheels[0]}[fastapi-cli,fastapi-cursor,fastapi-dishka,fastapi-rate-limit,litestar-cursor,litestar-dishka,litestar-rate-limit,rate-limit-redis]"
       - name: Check style and types
         run: |
           .venv/bin/python -m ruff check .
@@ -85,7 +89,7 @@ jobs:
           python_bin="$RUNNER_TEMP/papilio-api/bin/python"
           wheels=(dist/*.whl)
           "$python_bin" -m pip install --no-index "${wheels[0]}"
-          "$python_bin" -I -c 'from importlib.util import find_spec; import papilio_api.val; assert all(find_spec(name) is None for name in ("cryptography", "fastapi", "litestar", "pydantic", "msgspec"))'
+          "$python_bin" -I -c 'from importlib.util import find_spec; import papilio_api.val; assert all(find_spec(name) is None for name in ("cryptography", "fastapi", "litestar", "pydantic", "msgspec", "limits", "papilio_redis"))'
       - name: Verify the validation extras independently
         run: |
           python -m venv "$RUNNER_TEMP/papilio-msgspec"
@@ -103,6 +107,7 @@ jobs:
           wheels=(dist/*.whl)
           "$python_bin" -m pip install --group test "${wheels[0]}[fastapi-cli,fastapi-cursor,fastapi-dishka,fastapi-rate-limit,msgspec]"
           cd "$RUNNER_TEMP"
+          "$python_bin" -I -c 'from importlib.util import find_spec; from papilio_api.ratelimit import Memory; assert find_spec("papilio_redis") is None'
           "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests" --ignore="$GITHUB_WORKSPACE/tests/integration/litestar"
           "$RUNNER_TEMP/papilio-api/bin/papilio-fastapi" --version
           "$RUNNER_TEMP/papilio-api/bin/papilio-fastapi" dev --help
@@ -114,7 +119,7 @@ jobs:
           "$python_bin" -m pip install --upgrade 'pip>=25.1'
           "$python_bin" -m pip install "${wheels[0]}[litestar]"
           "$python_bin" -I -c 'from importlib.util import find_spec; from papilio_api.litestar import Litestar; assert all(find_spec(name) is None for name in ("dishka", "fastapi", "pydantic"))'
-          "$python_bin" -m pip install --group test "${wheels[0]}[litestar-cursor,litestar-dishka]"
+          "$python_bin" -m pip install --group test "${wheels[0]}[litestar-cursor,litestar-dishka,litestar-rate-limit]"
           cd "$RUNNER_TEMP"
           "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests/integration/litestar"
       - name: Verify the Litestar CLI and telemetry extras
@@ -125,10 +130,59 @@ jobs:
           "$RUNNER_TEMP/papilio-litestar/bin/litestar" --help
           "$python_bin" -I -c 'from papilio_api.litestar.telemetry import OpenTelemetryPlugin'
 
+  rate-limit-live:
+    name: Rate limits on ${{ matrix.server }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - server: Redis
+            image: redis:8.0
+            cli: redis-cli
+          - server: Valkey
+            image: valkey/valkey:8.1
+            cli: valkey-cli
+    services:
+      broker:
+        image: ${{ matrix.image }}
+        ports:
+          - 6379/tcp
+        options: >-
+          --health-cmd "${{ matrix.cli }} ping"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: distributions
+          path: dist/
+      - name: Exercise native rate-limit algorithms and HTTP adapters
+        env:
+          PAPILIO_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.broker.ports['6379'] }}/0
+        run: |
+          python -m pip install --upgrade 'pip>=25.1'
+          wheels=(dist/*.whl)
+          python -m pip install --group test "${wheels[0]}[fastapi-rate-limit,litestar-rate-limit,rate-limit-redis]"
+          cd "$RUNNER_TEMP"
+          python -I -m pytest --import-mode=importlib \
+            "$GITHUB_WORKSPACE/tests/integration/ratelimit" \
+            "$GITHUB_WORKSPACE/tests/integration/fastapi/routing/test_limit_rules.py" \
+            "$GITHUB_WORKSPACE/tests/integration/litestar/test_rate_limits.py"
+
   publish-package:
     name: Publish to PyPI
     if: github.event_name == 'workflow_dispatch' && github.ref_type == 'tag' && inputs.publish
-    needs: package
+    needs: [package, rate-limit-live]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
@@ -166,6 +220,7 @@ jobs:
             --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.md
 
   notify-release:
+    if: inputs.announce
     name: Announce the release on Telegram
     needs: github-release
     runs-on: ubuntu-24.04

@@ -24,3 +24,5 @@ your application already runs.
 
 Use the shared [validation types](validation.md), [response models](responses.md),
 and [HTTP errors](errors.md) with the model engine and framework you selected.
+
+Use the [rate-limit policies](rate-limit.md) with FastAPI or Litestar.
