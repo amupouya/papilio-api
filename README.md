@@ -62,16 +62,6 @@ success and error responses.
 Read the [documentation](https://github.com/amupouya/papilio-api/blob/main/docs/README.md)
 for adapter-specific features and installation extras.
 
-## Papilio ecosystem
-
-| Project | Use it for |
-| --- | --- |
-| [Papilio DB](https://github.com/amupouya/papilio-db) | Relational database access, repositories, migrations, and scoped sessions. |
-| [Papilio Tasks](https://github.com/amupouya/papilio-tasks) | Background jobs, scheduled work, and event consumers. |
-| [Papilio Tools](https://github.com/amupouya/papilio-tools) | File I/O, settings, localization, and caching. |
-
-[Release announcements on Telegram](https://t.me/papilio_framework)
-
 ## Contributing and license
 
 See the [contributor guide](https://github.com/amupouya/papilio-api/blob/main/CONTRIBUTING.md)

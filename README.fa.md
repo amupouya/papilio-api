@@ -63,16 +63,6 @@ python -m pip install 'papilio-api[litestar]' uvicorn
 [مستندات](https://github.com/amupouya/papilio-api/blob/main/docs/README.md)
 جزئیات قابلیت‌ها و مسیر نصب هر فریمورک را پوشش می‌دهند.
 
-## مجموعهٔ Papilio
-
-| پروژه | کاربرد |
-| --- | --- |
-| [Papilio DB](https://github.com/amupouya/papilio-db/blob/main/README.fa.md) | دسترسی به دیتابیس رابطه‌ای، repository، مهاجرت و مدیریت سشن |
-| [Papilio Tasks](https://github.com/amupouya/papilio-tasks/blob/main/README.fa.md) | تسک‌های پس‌زمینه، زمان‌بندی و مصرف رویدادها |
-| [Papilio Tools](https://github.com/amupouya/papilio-tools/blob/main/README.fa.md) | خواندن و نوشتن فایل، تنظیمات، بومی‌سازی و کش |
-
-[اطلاعیهٔ نسخه‌ها در تلگرام](https://t.me/papilio_framework)
-
 ## مشارکت و مجوز
 
 فرمان‌های بررسی پکیج در [راهنمای مشارکت](https://github.com/amupouya/papilio-api/blob/main/CONTRIBUTING.md)
