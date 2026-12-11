@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4
 
 - Opt into a single JSON failure envelope with `error_handlers()` in FastAPI
   and Litestar. Native status codes and headers are preserved, and existing
