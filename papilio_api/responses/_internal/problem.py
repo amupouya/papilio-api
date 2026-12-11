@@ -1,5 +1,5 @@
 from collections.abc import Mapping
-from typing import NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 
 class ValidationIssueDetails(TypedDict):
@@ -16,6 +16,7 @@ class Error(TypedDict):
     type: str
     title: str
     status: int
+    success: Literal[False]
     detail: str
     instance: NotRequired[str]
     code: NotRequired[str]

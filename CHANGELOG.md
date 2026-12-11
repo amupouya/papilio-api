@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Include a boolean `success` member in Papilio JSON response models and
+  Problem Details without changing native HTTP status codes or response types.
+
 ## 0.1.2
 
 - Select Memory or Redis quota algorithms on existing FastAPI route or

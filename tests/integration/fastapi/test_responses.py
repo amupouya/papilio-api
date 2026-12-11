@@ -64,13 +64,14 @@ async def test_responses_preserve_typed_data_and_custom_meta() -> None:
         latest = await client.get("/reports/latest")
         page = await client.get("/reports")
 
-    assert (result.status_code, result.json()) == (200, {"data": {"id": 1}})
+    assert (result.status_code, result.json()) == (200, {"data": {"id": 1}, "success": True})
     assert (latest.status_code, latest.json()) == (
         200,
-        {"data": {"id": 1}, "meta": {"locale": "fa"}},
+        {"data": {"id": 1}, "meta": {"locale": "fa"}, "success": True},
     )
     assert page.status_code == 200
     assert page.json() == {
+        "success": True,
         "data": [{"id": 1}],
         "meta": {
             "pager": {"total_items": 1, "total_pages": 1, "has_prev": False, "has_next": False},
@@ -85,6 +86,7 @@ async def test_responses_preserve_typed_data_and_custom_meta() -> None:
     page_schema = models[ref.rsplit("/", 1)[-1]]
     assert set(page_schema["required"]) == {"data", "meta"}
     props = page_schema["properties"]
+    assert props["success"]["const"] is True
     assert props["data"]["type"] == "array"
     assert props["data"]["items"]["$ref"] == "#/components/schemas/ReportOut"
     assert props["meta"]["$ref"] == "#/components/schemas/ReportsMeta"
@@ -108,6 +110,7 @@ async def test_error_from_a_result_route_keeps_problem_details() -> None:
     assert error.status_code == 404
     assert error.headers["content-type"] == "application/problem+json"
     assert error.json() == {
+        "success": False,
         "type": "about:blank",
         "title": "Not Found",
         "status": 404,
@@ -149,14 +152,14 @@ async def test_location_preserves_native_response_models_and_status_codes() -> N
     async with httpx.AsyncClient(transport=transport, base_url="http://test/v1") as client:
         created = await client.post("/reports")
         assert created.status_code == 201
-        assert created.json() == {"data": {"id": 42}}
+        assert created.json() == {"data": {"id": 42}, "success": True}
         assert created.headers["location"] == "http://test/v1/reports/42"
         fetched = await client.get(created.headers["location"])
         assert (fetched.status_code, fetched.json()) == (200, created.json())
         accepted = await client.post("/reports/jobs")
         deleted = await client.delete("/reports/42")
 
-    assert (accepted.status_code, accepted.json()) == (202, {"data": 9})
+    assert (accepted.status_code, accepted.json()) == (202, {"data": 9, "success": True})
     assert "location" not in accepted.headers
     assert (deleted.status_code, deleted.content) == (204, b"")
     paths = app.openapi()["paths"]

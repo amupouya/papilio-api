@@ -12,6 +12,7 @@ from papilio_api.errors import NotFoundError
 from papilio_api.litestar import Controller, Litestar, get, post, problem_handlers
 from papilio_api.litestar.dependencies.dishka import FromDishka, inject, setup_dishka
 from papilio_api.litestar.inputs import FromQuery, JSONBody, PathParameter
+from papilio_api.responses.msgspec import Result
 from papilio_api.val import msgspec as msgspec_val
 from papilio_api.val import pydantic as pydantic_val
 
@@ -61,8 +62,8 @@ class ReportsController(Controller):
     @inject
     async def detail(
         self, report_id: Annotated[int, PathParameter(gt=0)], service: FromDishka[ReportsService]
-    ) -> Report:
-        return service.read(report_id)
+    ) -> Result[Report]:
+        return Result(data=service.read(report_id))
 
     @get("")
     async def list_tags(self, tag: FromQuery[list[str]]) -> list[str]:
@@ -101,12 +102,14 @@ async def test_native_controller_problems_and_dishka_scope() -> None:
         invalid = await client.get("/reports/0")
         tags = await client.get("/reports?tag=api&tag=jobs")
 
-    assert (found.status_code, found.json()) == (200, {"id": 1})
+    assert (found.status_code, found.json()) == (200, {"data": {"id": 1}, "success": True})
     assert missing.status_code == 404
     assert missing.headers["content-type"] == "application/problem+json"
     assert missing.headers["cache-control"] == "no-store"
+    assert missing.json()["success"] is False
     assert missing.json()["detail"] == "Report was not found."
     assert invalid.status_code == 400
+    assert invalid.json()["success"] is False
     assert invalid.json()["errors"][0]["location"] == ["path", "report_id"]
     assert tags.json() == ["api", "jobs"]
     assert len(provider.services) == 2 and all(service.closed for service in provider.services)

@@ -39,7 +39,7 @@ def test_response_models_encode_the_same_page() -> None:
     pydantic_page = pydantic_models.Page(data=data, meta=meta)
     msgspec_page = msgspec_models.Page(data=data, meta=meta)
 
-    expected = {"data": [1, 2], "meta": {"total": 3}}
+    expected = {"data": [1, 2], "meta": {"total": 3}, "success": True}
     assert asdict(dataclass_page) == expected
     assert pydantic_page.model_dump(mode="json") == expected
     assert msgspec.json.decode(msgspec.json.encode(msgspec_page)) == expected
@@ -49,6 +49,7 @@ def test_error_conversions_keep_public_metadata_and_the_selected_type() -> None:
     exc = ConflictError("Slug already exists.", code="slug_conflict", meta={"fields": ["slug"]})
     expected = exc.to_problem()
 
+    assert exc.as_dataclass().success is False
     assert exc.as_dataclass().meta == {"fields": ["slug"]}
     assert exc.as_pydantic().model_dump(mode="json", exclude_unset=True) == expected
     assert msgspec.json.decode(msgspec.json.encode(exc.as_msgspec())) == expected
@@ -65,6 +66,7 @@ def test_error_conversions_leave_absent_members_out_of_json() -> None:
     issue = ValidationIssue(("body", "items", 0), "Expected a positive value.")
     exc = InvalidInputError([issue])
     expected = {
+        "success": False,
         "type": "about:blank",
         "title": exc.status_code.phrase,
         "status": 422,

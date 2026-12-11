@@ -1,4 +1,4 @@
-from typing import Generic, TypeVar
+from typing import Generic, Literal, TypeVar
 
 from ._internal.problem import ValidationIssueDetails
 
@@ -19,6 +19,7 @@ class Result(Struct, Generic[_Item], frozen=True):
     """The data returned by a successful JSON response."""
 
     data: _Item
+    success: Literal[True] = True
 
 
 class ResultMeta(Struct, Generic[_Item, _Meta], frozen=True):
@@ -26,6 +27,7 @@ class ResultMeta(Struct, Generic[_Item, _Meta], frozen=True):
 
     data: _Item
     meta: _Meta
+    success: Literal[True] = True
 
 
 class Page(Struct, Generic[_Item, _Meta], frozen=True):
@@ -33,6 +35,7 @@ class Page(Struct, Generic[_Item, _Meta], frozen=True):
 
     data: list[_Item]
     meta: _Meta
+    success: Literal[True] = True
 
 
 class Error(Struct, Generic[_Meta], frozen=True):
@@ -46,6 +49,7 @@ class Error(Struct, Generic[_Meta], frozen=True):
     code: str | UnsetType = UNSET
     errors: list[ValidationIssueDetails] | UnsetType = UNSET
     meta: _Meta | UnsetType = UNSET
+    success: Literal[False] = False
 
 
 DefaultError = Error[dict[str, object]]

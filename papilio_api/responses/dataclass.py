@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Generic, TypeVar
+from typing import Generic, Literal, TypeVar
 
 from ._internal.problem import ValidationIssueDetails
 
@@ -12,6 +12,7 @@ class Result(Generic[_Item]):
     """The data returned by a successful JSON response."""
 
     data: _Item
+    success: Literal[True] = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +21,7 @@ class ResultMeta(Generic[_Item, _Meta]):
 
     data: _Item
     meta: _Meta
+    success: Literal[True] = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +30,7 @@ class Page(Generic[_Item, _Meta]):
 
     data: list[_Item]
     meta: _Meta
+    success: Literal[True] = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,3 +45,4 @@ class Error(Generic[_Meta]):
     code: str | None = None
     errors: list[ValidationIssueDetails] | None = None
     meta: _Meta | None = None
+    success: Literal[False] = False

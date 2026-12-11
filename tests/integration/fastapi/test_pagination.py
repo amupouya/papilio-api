@@ -106,6 +106,7 @@ async def test_cursor_tokens_round_trip_through_a_native_page_response() -> None
         first = await client.get("/reports")
         assert first.status_code == 200
         assert first.json() == {
+            "success": True,
             "data": ["daily"],
             "meta": {"next_cursor": "weekly+next", "prev_cursor": None},
         }
@@ -113,6 +114,7 @@ async def test_cursor_tokens_round_trip_through_a_native_page_response() -> None
 
     assert last.status_code == 200
     assert last.json() == {
+        "success": True,
         "data": ["weekly"],
         "meta": {"next_cursor": None, "prev_cursor": "daily+prev"},
     }

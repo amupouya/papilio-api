@@ -29,6 +29,7 @@ async def test_problem_handler_renders_public_errors_and_preserves_headers() -> 
     assert_problem(missing, status_code=404)
     assert_headers(missing, {"Cache-Control": "no-store"})
     assert missing.json() == {
+        "success": False,
         "type": "about:blank",
         "title": "Not Found",
         "status": 404,

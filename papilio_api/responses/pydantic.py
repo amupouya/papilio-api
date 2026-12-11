@@ -1,4 +1,4 @@
-from typing import Generic, TypeVar
+from typing import Generic, Literal, TypeVar
 
 try:
     from pydantic import BaseModel, ConfigDict
@@ -17,6 +17,7 @@ class Result(BaseModel, Generic[_Item]):
     """The data returned by a successful JSON response."""
 
     data: _Item
+    success: Literal[True] = True
 
 
 class ResultMeta(BaseModel, Generic[_Item, _Meta]):
@@ -24,6 +25,7 @@ class ResultMeta(BaseModel, Generic[_Item, _Meta]):
 
     data: _Item
     meta: _Meta
+    success: Literal[True] = True
 
 
 class Page(BaseModel, Generic[_Item, _Meta]):
@@ -31,6 +33,7 @@ class Page(BaseModel, Generic[_Item, _Meta]):
 
     data: list[_Item]
     meta: _Meta
+    success: Literal[True] = True
 
 
 class _ValidationIssue(BaseModel):
@@ -52,6 +55,7 @@ class Error(BaseModel, Generic[_Meta]):
     code: str | None = None
     errors: list[_ValidationIssue] | None = None
     meta: _Meta | None = None
+    success: Literal[False] = False
 
 
 DefaultError = Error[dict[str, object]]

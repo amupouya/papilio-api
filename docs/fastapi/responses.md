@@ -59,10 +59,10 @@ curl -i -X DELETE http://127.0.0.1:8000/reports/42
 ```
 
 - The first response is `201` with `Location: http://127.0.0.1:8000/reports/42`
-  and `{"data":{"id":42}}`. `Location.to()` looks up the named route using the
+  and `{"success":true,"data":{"id":42}}`. `Location.to()` looks up the named route using the
   request and sets the header on FastAPI's response. The `responses` option
   documents the header in OpenAPI.
-- The second response is `202` with `{"data":9}`. A worker can report the status
+- The second response is `202` with `{"success":true,"data":9}`. A worker can report the status
   later through a separate endpoint, whose URL can also be set with `Location`.
 - The delete response is `204` with an empty body.
 

@@ -49,6 +49,7 @@ class HTTPError(Exception, Generic[_Meta]):
     def to_problem(self) -> Error:
         """Return the RFC 9457 representation of this error."""
         problem: Error = {
+            "success": False,
             "type": self.problem_type,
             "title": self.status_code.phrase,
             "status": self.status_code.value,

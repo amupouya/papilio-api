@@ -27,6 +27,7 @@ def test_not_found_has_a_standard_title_and_can_keep_an_empty_detail() -> None:
     assert ProblemDetails is Error
     error: Error = NotFoundError().to_problem()
     assert error == {
+        "success": False,
         "type": "about:blank",
         "title": "Not Found",
         "status": 404,

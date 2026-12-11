@@ -15,10 +15,14 @@ In msgspec applications, encode the selected response directly with `msgspec.jso
 
 | Type | JSON fields | Use |
 | --- | --- | --- |
-| `Result[T]` | `data` | A value or collection. |
-| `ResultMeta[T, M]` | `data`, `meta` | A value or collection with your own typed metadata. |
-| `Page[T, M]` | `data`, `meta` | A list of items with typed pagination metadata. |
-| `Error` | `type`, `title`, `status`, `detail`, and optional extensions | A public HTTP error handled by `problem_handlers()`. |
+| `Result[T]` | `success: true`, `data` | A value or collection. |
+| `ResultMeta[T, M]` | `success: true`, `data`, `meta` | A value or collection with your own typed metadata. |
+| `Page[T, M]` | `success: true`, `data`, `meta` | A list of items with typed pagination metadata. |
+| `Error` | `success: false`, `type`, `title`, `status`, `detail`, and optional extensions | A public HTTP error handled by `problem_handlers()`. |
+
+The flag describes the response envelope. It does not replace the HTTP
+status code or imply that accepted background work has finished. Native
+responses such as streams and HTTP 204 are not wrapped.
 
 ## Return an item or a page
 
@@ -92,12 +96,13 @@ curl -sS http://127.0.0.1:8000/reports
 curl -i http://127.0.0.1:8000/reports/42
 ```
 
-- `GET /reports/1` returns `{"data":{"id":1}}`.
-- `GET /reports/latest` returns `{"data":{"id":1},"meta":{"locale":"fa"}}`.
+- `GET /reports/1` returns `{"success":true,"data":{"id":1}}`.
+- `GET /reports/latest` returns `{"success":true,"data":{"id":1},"meta":{"locale":"fa"}}`.
 - `GET /reports` returns a page containing the module's custom metadata.
 
 ```json
 {
+  "success": true,
   "data": [{"id": 1}],
   "meta": {
     "pager": {"total_items": 1, "total_pages": 1, "has_prev": false, "has_next": false},

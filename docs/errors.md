@@ -20,6 +20,7 @@ dictionary returned by `HTTPError.to_problem()`.
 
 ```json
 {
+  "success": false,
   "type": "about:blank",
   "title": "Not Found",
   "status": 404,

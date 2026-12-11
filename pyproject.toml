@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "papilio-api"
-version = "0.1.2"
+version = "0.1.3"
 description = "Typed HTTP API tools for modular Python applications"
 readme = "README.md"
 license = "MIT"
