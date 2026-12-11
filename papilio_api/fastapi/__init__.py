@@ -1,5 +1,5 @@
 from .dependencies import Depends
-from .errors import problem_handlers
+from .errors import error_handlers, problem_handlers
 from .inputs import BaseIn, BaseQry, Field, Query
 from .routing import (
     Controller,
@@ -27,6 +27,7 @@ __all__ = [
     "Router",
     "api_route",
     "delete",
+    "error_handlers",
     "get",
     "head",
     "options",

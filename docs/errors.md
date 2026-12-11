@@ -1,8 +1,60 @@
 # HTTP errors
 
-Raise a named exception from `papilio_api.errors` and opt into
-`problem_handlers()` when constructing the FastAPI app. See the
-[FastAPI quickstart](fastapi/README.md) for a runnable app.
+Raise a named exception from `papilio_api.errors` and choose the error
+format when constructing the app. Use `error_handlers()` for
+`{"success": false, "error": {...}}` JSON or `problem_handlers()` for
+standard Problem Details.
+
+## Use the JSON error envelope
+
+```python
+from papilio_api.fastapi import FastAPI, error_handlers
+
+app = FastAPI(exception_handlers=error_handlers())
+```
+
+For Litestar, import `Litestar` and `error_handlers` from
+`papilio_api.litestar` and pass the same `exception_handlers=` option.
+A route can raise the same exception in either framework:
+
+```python
+from papilio_api.errors import NotFoundError
+
+raise NotFoundError("Report was not found.", code="report_not_found")
+```
+
+The client gets HTTP 404 with `Content-Type: application/json`.
+
+```json
+{"success": false, "error": {"code": "report_not_found", "detail": "Report was not found."}}
+```
+
+- `error.code` is machine-readable. Set it explicitly for domain-specific
+  failures. Otherwise Papilio uses the HTTP status name, such as `not_found`.
+- `error.issues` contains field locations and messages for invalid input.
+  FastAPI keeps its native 422 for request validation and Litestar keeps its
+  native 400. An explicit `InvalidInputError` carries HTTP 422 in either app.
+- `error.meta` contains optional public metadata, such as conflict fields or a
+  rate-limit budget. A custom problem type or instance, if present, is also
+  nested in `error`.
+- Native routing errors, including 404 and 405, and Papilio rate-limit
+  rejections use the same format. HTTP headers such as `Allow`,
+  `WWW-Authenticate`, and `Retry-After` are still headers.
+- An unexpected exception gives the client a generic 500. FastAPI leaves the
+  traceback to the ASGI server, and Litestar logs it. Keep FastAPI debug mode
+  off when you want the production 500 response. Do not send private
+  request data in public exception messages.
+
+`HTTPError.to_error()` returns the typed contents of `error` for custom
+integrations. Use `error_handlers()` or `problem_handlers()`, not both.
+The app's native OpenAPI response declarations still control its response
+documentation.
+
+## Use standard Problem Details
+
+Select `problem_handlers()` when the caller expects
+`application/problem+json`. See the [FastAPI quickstart](fastapi/README.md)
+for a runnable app.
 
 ```python
 from papilio_api.errors import InvalidInputError, NotFoundError, UnauthorizedError, ValidationIssue
@@ -74,7 +126,8 @@ error = ConflictError("The slug already exists.", code="slug_conflict", meta={"f
 ```
 
 Raising this exception in FastAPI returns HTTP 409 with
-`"meta": {"fields": ["slug"]}` alongside the Problem Details fields. Use
+`"meta": {"fields": ["slug"]}` alongside the Problem Details fields or under
+`error.meta` in the JSON envelope. Use
 `NotFoundMeta` for a public resource and identifier and `RateLimitMeta` for
 the quota the app chooses to expose.
 

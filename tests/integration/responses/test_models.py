@@ -4,7 +4,7 @@ import msgspec
 from pydantic import BaseModel
 
 from papilio_api.errors import ConflictError, InvalidInputError, ValidationIssue
-from papilio_api.responses import Error
+from papilio_api.responses import Error, ItemError
 from papilio_api.responses import dataclass as dataclass_models
 from papilio_api.responses import msgspec as msgspec_models
 from papilio_api.responses import pydantic as pydantic_models
@@ -82,3 +82,21 @@ def test_error_conversions_leave_absent_members_out_of_json() -> None:
 def test_pydantic_keeps_public_extensions_from_custom_exceptions() -> None:
     exc = ExtendedConflict()
     assert exc.as_pydantic().model_dump(mode="json", exclude_unset=True) == exc.to_problem()
+
+
+def test_native_response_models_encode_partial_results() -> None:
+    issue = ItemError(("body", "items", 1), "not_found", "Item was not found.")
+    dataclass_result = dataclass_models.PartialResult(data=[42], errors=[issue])
+    pydantic_result = pydantic_models.PartialResult(data=[42], errors=[issue])
+    msgspec_result = msgspec_models.PartialResult(data=[42], errors=[issue])
+
+    expected = {
+        "success": True,
+        "data": [42],
+        "errors": [
+            {"location": ["body", "items", 1], "code": "not_found", "detail": "Item was not found."}
+        ],
+    }
+    assert msgspec.json.decode(msgspec.json.encode(dataclass_result)) == expected
+    assert pydantic_result.model_dump(mode="json") == expected
+    assert msgspec.json.decode(msgspec.json.encode(msgspec_result)) == expected

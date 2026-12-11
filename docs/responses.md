@@ -1,7 +1,7 @@
 # JSON responses
 
 Choose the response module for the serializer in your application. Each
-module exposes `Result`, `ResultMeta`, `Page`, and `Error`.
+module exposes `Result`, `PartialResult`, `ResultMeta`, `Page`, and `Error`.
 
 | Import path | Model type | Installation |
 | --- | --- | --- |
@@ -16,8 +16,10 @@ In msgspec applications, encode the selected response directly with `msgspec.jso
 | Type | JSON fields | Use |
 | --- | --- | --- |
 | `Result[T]` | `success: true`, `data` | A value or collection. |
+| `PartialResult[T]` | `success: true`, `data`, `errors` | Completed results and failures from independent items. |
 | `ResultMeta[T, M]` | `success: true`, `data`, `meta` | A value or collection with your own typed metadata. |
 | `Page[T, M]` | `success: true`, `data`, `meta` | A list of items with typed pagination metadata. |
+| `Failure` | `success: false`, `error` | A failed request handled by `error_handlers()`. |
 | `Error` | `success: false`, `type`, `title`, `status`, `detail`, and optional extensions | A public HTTP error handled by `problem_handlers()`. |
 
 The flag describes the response envelope. It does not replace the HTTP
@@ -114,6 +116,33 @@ curl -i http://127.0.0.1:8000/reports/42
 Use `Page[ReportOut, PagerMeta]` when you can put the pager directly under
 `meta`.
 
+## Return a partial result
+
+Use `PartialResult` when some items completed and others failed independently.
+Use `Result` when all items succeed. If the operation fails as a whole,
+including an atomic batch that rolls back, raise an HTTP error instead.
+
+```python
+from papilio_api.responses import ItemError
+from papilio_api.responses.pydantic import PartialResult
+
+failed = ItemError(("body", "items", 1), "item_not_found", "Item 18 was not found.")
+result = PartialResult(data=[42], errors=[failed])
+```
+
+```json
+{
+  "success": true,
+  "data": [42],
+  "errors": [
+    {"location": ["body", "items", 1], "code": "item_not_found", "detail": "Item 18 was not found."}
+  ]
+}
+```
+
+`ItemError.location` identifies the original item so callers can reconcile
+failures even when successful results contain only the completed items.
+
 ## Return an error
 
 `GET /reports/42` returns HTTP 404 with `Content-Type: application/problem+json`
@@ -122,3 +151,6 @@ Pydantic `Error` model. Raise the same [HTTP errors](errors.md) from any route,
 including routes that return `ResultMeta` on success.
 `InvalidInputError` carries an `errors` list of public field validation issues when
 an endpoint needs to report several issues together.
+
+To put those details under a single `error` property instead, see the
+[JSON error envelope](errors.md#use-the-json-error-envelope).

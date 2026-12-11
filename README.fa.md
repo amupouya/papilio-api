@@ -56,7 +56,7 @@ python -m pip install 'papilio-api[litestar]' uvicorn
 | بخش | ابزارها |
 | --- | --- |
 | کنترلر و اعتبارسنجی | کنترلرهای ماژولار، پارامترهای تایپ‌دار بومی و نوع‌های اعتبارسنجی Pydantic و msgspec با نصب مستقل |
-| پاسخ و خطا | مدل‌های تایپ‌دار نتیجه و صفحه با متادیتا، مدل‌های dataclass، Pydantic و msgspec، و خطاهای استاندارد HTTP در قالب Problem Details |
+| پاسخ و خطا | نتیجه، موفقیت جزئی و صفحه‌بندیِ تایپ‌دار با dataclass، Pydantic و msgspec، و پاسخ خطا در قالب JSON یکدست یا Problem Details |
 | لیست و رفتار HTTP | صفحه‌بندی شماره‌ای، لینک‌های cursor رمزنگاری‌شده، ETag، هدرهای deprecation و sunset و خواندن فایل آپلودی به‌صورت قطعه‌ای |
 | اتصال به فریمورک | Dishka اختیاری، شناسهٔ درخواست، ابزارهای بومی تست و امنیت، CLI پاپیلیو برای FastAPI، محدودیت نرخ و لاگ زمان درخواست در FastAPI و OpenTelemetry اختیاری در Litestar |
 

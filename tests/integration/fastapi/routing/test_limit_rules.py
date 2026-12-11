@@ -4,7 +4,7 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from papilio_api.fastapi import Controller, FastAPI, get, post
+from papilio_api.fastapi import Controller, FastAPI, error_handlers, get, post
 from papilio_api.fastapi.middleware import MemoryLimit
 from papilio_api.ratelimit import Memory
 
@@ -59,7 +59,8 @@ async def test_memory_middleware_is_optional_and_limits_the_app() -> None:
 
 
 @pytest.mark.anyio
-async def test_redis_route_rules_share_quota_across_two_apps() -> None:
+@pytest.mark.parametrize("envelope", [False, True])
+async def test_redis_route_rules_share_quota_across_two_apps(envelope: bool) -> None:
     url = getenv("PAPILIO_TEST_REDIS_URL")
     if not url:
         pytest.skip("Set PAPILIO_TEST_REDIS_URL.")
@@ -75,7 +76,7 @@ async def test_redis_route_rules_share_quota_across_two_apps() -> None:
             async def login(self) -> str:
                 return "login"
 
-        return FastAPI(controllers=[Auth])
+        return FastAPI(controllers=[Auth], exception_handlers=error_handlers() if envelope else {})
 
     prefix = f"test:{uuid4().hex}"
     async with Client.from_url(url) as first, Client.from_url(url) as second:
@@ -94,4 +95,12 @@ async def test_redis_route_rules_share_quota_across_two_apps() -> None:
 
     assert denied.status_code == 429
     assert 0 < int(denied.headers["retry-after"]) <= 60
-    assert denied.json().get("meta") is None
+    if envelope:
+        assert denied.headers["content-type"] == "application/json"
+        assert denied.json() == {
+            "success": False,
+            "error": {"code": "too_many_requests", "detail": "Too Many Requests"},
+        }
+    else:
+        assert denied.headers["content-type"] == "application/problem+json"
+        assert denied.json().get("meta") is None

@@ -4,8 +4,9 @@ from collections.abc import Mapping
 from http import HTTPStatus
 from typing import TYPE_CHECKING, ClassVar, Generic, TypeVar, overload
 
-from ..responses import Error
+from ..responses import Error, ErrorDetail
 from ..responses.dataclass import Error as DataclassError
+from ._envelope import status_code_name
 
 if TYPE_CHECKING:
     from msgspec import Struct
@@ -62,6 +63,20 @@ class HTTPError(Exception, Generic[_Meta]):
         if self.meta is not None:
             problem["meta"] = self.meta
         return problem
+
+    def to_error(self) -> ErrorDetail:
+        """Return the public error details for a JSON failure envelope."""
+        error: ErrorDetail = {
+            "code": status_code_name(self.status_code) if self.code is None else self.code,
+            "detail": self.detail,
+        }
+        if self.problem_type != "about:blank":
+            error["type"] = self.problem_type
+        if self.instance is not None:
+            error["instance"] = self.instance
+        if self.meta is not None:
+            error["meta"] = self.meta
+        return error
 
     def as_dataclass(self) -> DataclassError[Mapping[str, object]]:
         """Return the public error as a standard-library dataclass."""

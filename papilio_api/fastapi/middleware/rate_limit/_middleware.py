@@ -3,13 +3,15 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+from starlette.applications import Starlette
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from papilio_api.errors import TooManyRequestsError
+from papilio_api.errors import HTTPError, TooManyRequestsError
 from papilio_api.ratelimit import Rule
 from papilio_api.ratelimit._http import redis_rule
 
 from ..._native import Request
+from ...errors._envelope import error_response, handle_error
 from ...errors._handlers import problem_response
 from ._policy import RateLimit, client_address
 
@@ -30,7 +32,11 @@ class RateLimitMiddleware:
             try:
                 await self.limit(request)
             except TooManyRequestsError as error:
-                response = problem_response(error)
+                app: Starlette | None = scope.get("app")
+                if app is not None and app.exception_handlers.get(HTTPError) is handle_error:
+                    response = error_response(error)
+                else:
+                    response = problem_response(error)
                 await response(scope, receive, send)
                 return
 

@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import Generic, Literal, TypeVar
 
+from ._internal.envelope import ItemError
 from ._internal.problem import ValidationIssueDetails
 
 _Item = TypeVar("_Item")
@@ -12,6 +13,15 @@ class Result(Generic[_Item]):
     """The data returned by a successful JSON response."""
 
     data: _Item
+    success: Literal[True] = True
+
+
+@dataclass(frozen=True, slots=True)
+class PartialResult(Generic[_Item]):
+    """The completed results and the failures of independently processed items."""
+
+    data: _Item
+    errors: list[ItemError]
     success: Literal[True] = True
 
 

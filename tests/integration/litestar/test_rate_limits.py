@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 from litestar.testing import AsyncTestClient
 
-from papilio_api.litestar import Litestar, get
+from papilio_api.litestar import Litestar, error_handlers, get
 from papilio_api.litestar.middleware import MemoryLimit, RedisLimit
 
 
@@ -29,7 +29,8 @@ async def test_litestar_memory_limit_returns_problem_details() -> None:
 
 
 @pytest.mark.anyio
-async def test_litestar_can_use_a_redis_algorithm() -> None:
+@pytest.mark.parametrize("envelope", [False, True])
+async def test_litestar_can_use_a_redis_algorithm(envelope: bool) -> None:
     url = getenv("PAPILIO_TEST_REDIS_URL")
     if not url:
         pytest.skip("Set PAPILIO_TEST_REDIS_URL.")
@@ -45,6 +46,7 @@ async def test_litestar_can_use_a_redis_algorithm() -> None:
     app = Litestar(
         route_handlers=[reports],
         middleware=[RedisLimit(quota=rule)],
+        exception_handlers=error_handlers() if envelope else None,
         on_shutdown=[db.aclose],
     )
     async with AsyncTestClient(app) as client:
@@ -52,4 +54,10 @@ async def test_litestar_can_use_a_redis_algorithm() -> None:
         denied = await client.get("/reports")
 
     assert denied.status_code == 429
-    assert denied.json()["meta"] == {"limit": 1, "remaining": 0}
+    assert int(denied.headers["retry-after"]) > 0
+    if envelope:
+        assert denied.headers["content-type"] == "application/json"
+        assert denied.json()["error"]["meta"] == {"limit": 1, "remaining": 0}
+    else:
+        assert denied.headers["content-type"] == "application/problem+json"
+        assert denied.json()["meta"] == {"limit": 1, "remaining": 0}

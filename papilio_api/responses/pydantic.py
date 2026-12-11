@@ -1,5 +1,7 @@
 from typing import Generic, Literal, TypeVar
 
+from ._internal.envelope import ItemError
+
 try:
     from pydantic import BaseModel, ConfigDict
 except ModuleNotFoundError as error:
@@ -17,6 +19,14 @@ class Result(BaseModel, Generic[_Item]):
     """The data returned by a successful JSON response."""
 
     data: _Item
+    success: Literal[True] = True
+
+
+class PartialResult(BaseModel, Generic[_Item]):
+    """The completed results and the failures of independently processed items."""
+
+    data: _Item
+    errors: list[ItemError]
     success: Literal[True] = True
 
 

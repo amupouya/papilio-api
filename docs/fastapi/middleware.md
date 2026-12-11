@@ -183,7 +183,7 @@ app.add_middleware(MemoryLimit, quota="60/minute")
 Pass a Redis rule such as `shared.sliding("60/minute")` as `quota=` to use
 another algorithm. `RateLimitMiddleware(limit=reports_limit)` still works.
 
-The middleware returns its own Problem Details response when a request is
-rejected. Register request IDs, logging, and default headers after the
+The middleware returns Problem Details by default, or the JSON error envelope
+when the app uses [`error_handlers()`](../errors.md#use-the-json-error-envelope). Register request IDs, logging, and default headers after the
 limiter if they should also see these early responses. FastAPI applies the
 last registered middleware on the outside.

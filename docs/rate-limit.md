@@ -16,7 +16,9 @@ integration. No separate rate-limit package is required.
 Prepare a rule once per route, controller, or middleware registration. The
 framework picks the scope for controller routing. Redis shares a quota only
 when the deployment, prefix, scope, algorithm, quota, and identity match.
-Denied responses use Problem Details and `Retry-After`. Multi-window limits
+Denied responses preserve `Retry-After` and use Problem Details by default.
+Apps using [`error_handlers()`](errors.md#use-the-json-error-envelope) receive
+the JSON error envelope instead. Multi-window limits
 report the blocking retry time without inventing a single remaining quota.
 Backend errors propagate without retry or fallback by the rate limiter.
 

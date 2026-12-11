@@ -62,3 +62,17 @@ def test_invalid_input_includes_only_explicit_public_details() -> None:
             "code": "positive",
         }
     ]
+
+
+def test_json_envelope_details_keep_public_custom_type_and_instance() -> None:
+    error = NotFoundError(
+        "Order was not found.",
+        problem_type="https://example.test/errors/missing-order",
+        instance="/orders/42",
+    )
+    assert error.to_error() == {
+        "code": "not_found",
+        "detail": "Order was not found.",
+        "type": "https://example.test/errors/missing-order",
+        "instance": "/orders/42",
+    }

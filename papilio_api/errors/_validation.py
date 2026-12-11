@@ -2,7 +2,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from http import HTTPStatus
 
-from ..responses import Error
+from ..responses import Error, ErrorDetail
 from ..responses._internal.problem import ValidationIssueDetails
 from ._http import HTTPError
 
@@ -42,3 +42,8 @@ class InvalidInputError(HTTPError[None]):
         problem = super().to_problem()
         problem["errors"] = [issue.to_details() for issue in self.issues]
         return problem
+
+    def to_error(self) -> ErrorDetail:
+        error = super().to_error()
+        error["issues"] = [issue.to_details() for issue in self.issues]
+        return error

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Opt into a single JSON failure envelope with `error_handlers()` in FastAPI
+  and Litestar. Native status codes and headers are preserved, and existing
+  Problem Details integrations remain unchanged.
+- Return completed items and typed item failures together with
+  `PartialResult` in dataclass, Pydantic, and msgspec applications.
+
 ## 0.1.3
 
 - Include a boolean `success` member in Papilio JSON response models and

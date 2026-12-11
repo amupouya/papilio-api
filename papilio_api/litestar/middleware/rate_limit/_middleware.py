@@ -14,6 +14,7 @@ from papilio_api.ratelimit import Memory, Rule
 from papilio_api.ratelimit._http import exceeded, redis_rule
 
 from ..._native import Request
+from ...errors._envelope import error_body, uses_error_handlers
 
 if TYPE_CHECKING:
     from papilio_api.ratelimit.redis import ClientType
@@ -52,13 +53,18 @@ class RateLimitMiddleware(ASGIMiddleware):
             return
 
         error = exceeded(result)
-        body = encode_json(error.to_problem())
+        if uses_error_handlers(request.app):
+            body = encode_json(error_body(error))
+            media_type = "application/json"
+        else:
+            body = encode_json(error.to_problem())
+            media_type = "application/problem+json"
         headers = error.headers.items() if error.headers is not None else None
         response = ASGIResponse(
             body=body,
             status_code=error.status_code.value,
             headers=headers,
-            media_type="application/problem+json",
+            media_type=media_type,
             is_head_response=request.method == "HEAD",
         )
         await response(scope, receive, send)
