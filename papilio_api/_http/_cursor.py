@@ -36,7 +36,8 @@ class InvalidCursorError(ValueError):
 
 
 def cursor_context(path: str, query: str) -> str:
-    return sha256(f"{path}?{query}".encode()).hexdigest()
+    encoded = f"{path}?{query}".encode()
+    return sha256(encoded).hexdigest()
 
 
 class CursorCodec:

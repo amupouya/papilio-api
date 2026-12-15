@@ -71,10 +71,16 @@ class Redis:
         if not 1 <= len(quotas) <= 16:
             raise ValueError("Provide one to sixteen quotas.")
         items = tuple(quota_item(quota) for quota in quotas)
-        rules = tuple(
-            FixedQuota(item.amount, timedelta(seconds=item.get_expiry())) for item in items
-        )
-        config = ",".join(f"{r.limit}/{int(r.period.total_seconds())}" for r in rules)
+        limits: list[FixedQuota] = []
+        parts: list[str] = []
+        for item in items:
+            seconds = item.get_expiry()
+            period = timedelta(seconds=seconds)
+            quota = FixedQuota(item.amount, period)
+            limits.append(quota)
+            parts.append(f"{item.amount}/{seconds}")
+        rules = tuple(limits)
+        config = ",".join(parts)
 
         def prepare(scope: str) -> Take:
             prefix = self._key(scope, config)

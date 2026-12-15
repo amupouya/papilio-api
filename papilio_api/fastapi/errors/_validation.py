@@ -14,8 +14,9 @@ class _ValidationError(TypedDict):
 
 def invalid_request(error: RequestValidationError) -> InvalidInputError:
     errors: Sequence[_ValidationError] = error.errors()
-    issues = [
-        ValidationIssue(location=tuple(item["loc"]), detail=item["msg"], code=item["type"])
-        for item in errors
-    ]
+    issues: list[ValidationIssue] = []
+    for item in errors:
+        location = tuple(item["loc"])
+        issue = ValidationIssue(location=location, detail=item["msg"], code=item["type"])
+        issues.append(issue)
     return InvalidInputError(issues, "One or more request fields are invalid.")

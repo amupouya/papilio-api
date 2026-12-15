@@ -17,8 +17,9 @@ _Handler = (
 
 
 def _handle_problem(_request: _Request, error: _HTTPError) -> Response[Error]:
+    problem = error.to_problem()
     return Response(
-        error.to_problem(),
+        problem,
         status_code=error.status_code.value,
         headers=error.headers,
         media_type="application/problem+json",

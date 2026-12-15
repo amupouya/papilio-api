@@ -46,7 +46,8 @@ def controller_router(
 
     members: dict[str, object] = {}
     for base in reversed(controller_type.__mro__):
-        members.update(vars(base))
+        attributes = vars(base)
+        members.update(attributes)
 
     for name, member in members.items():
         declared = declared_routes(member)
@@ -57,7 +58,8 @@ def controller_router(
             methods = list(route.methods)
             limit = default_limit
             if route.rate_limit is not None:
-                method_scope = ",".join(sorted(methods))
+                ordered = sorted(methods)
+                method_scope = ",".join(ordered)
                 route_scope = f"{scope}:{method_scope}:{route.path}"
                 limit = bind_limit(route.rate_limit, route_scope)
 

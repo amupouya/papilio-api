@@ -20,5 +20,6 @@ def validation_issues(entries: Sequence[object]) -> list[ValidationIssueDetails]
                 part for part in (fields.get("source"), fields.get("key")) if isinstance(part, str)
             )
             issue = ValidationIssue(location=location, detail=message)
-            issues.append(issue.to_details())
+            details = issue.to_details()
+            issues.append(details)
     return issues

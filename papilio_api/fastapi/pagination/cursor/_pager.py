@@ -73,4 +73,5 @@ class CursorPager:
 
         bookmark = CursorPosition(position, direction)
         token = self._codec.issue(bookmark, context=context)
-        return str(url.include_query_params(cursor=token))
+        link = url.include_query_params(cursor=token)
+        return str(link)

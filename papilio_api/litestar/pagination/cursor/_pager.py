@@ -88,4 +88,5 @@ class CursorPager:
         token = self._codec.issue(bookmark, context=context)
         separator = "&" if url.query else ""
         query = f"{url.query}{separator}{urlencode({'cursor': token})}"
-        return str(_query_url(url, query))
+        link = _query_url(url, query)
+        return str(link)

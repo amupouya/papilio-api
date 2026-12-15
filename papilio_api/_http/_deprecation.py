@@ -12,7 +12,8 @@ def deprecation_headers(
     if since.utcoffset() is None:
         raise ValueError("since must include a timezone.")
     since_utc = since.astimezone(UTC)
-    timestamp = int(since_utc.replace(microsecond=0).timestamp())
+    seconds = since_utc.replace(microsecond=0).timestamp()
+    timestamp = int(seconds)
     headers = {"Deprecation": f"@{timestamp}"}
 
     if sunset is not None:

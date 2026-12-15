@@ -54,10 +54,12 @@ class RateLimitMiddleware(ASGIMiddleware):
 
         error = exceeded(result)
         if uses_error_handlers(request.app):
-            body = encode_json(error_body(error))
+            payload = error_body(error)
+            body = encode_json(payload)
             media_type = "application/json"
         else:
-            body = encode_json(error.to_problem())
+            problem = error.to_problem()
+            body = encode_json(problem)
             media_type = "application/problem+json"
         headers = error.headers.items() if error.headers is not None else None
         response = ASGIResponse(

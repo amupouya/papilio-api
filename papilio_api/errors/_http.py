@@ -80,7 +80,8 @@ class HTTPError(Exception, Generic[_Meta]):
 
     def as_dataclass(self) -> DataclassError[Mapping[str, object]]:
         """Return the public error as a standard-library dataclass."""
-        return DataclassError(**self.to_problem())
+        problem = self.to_problem()
+        return DataclassError(**problem)
 
     @overload
     def as_pydantic(self) -> PydanticError[dict[str, object]]: ...
@@ -94,7 +95,8 @@ class HTTPError(Exception, Generic[_Meta]):
             from ..responses.pydantic import DefaultError
 
             model = DefaultError
-        return model.model_validate(self.to_problem())
+        problem = self.to_problem()
+        return model.model_validate(problem)
 
     @overload
     def as_msgspec(self) -> MsgspecError[dict[str, object]]: ...
@@ -111,7 +113,8 @@ class HTTPError(Exception, Generic[_Meta]):
 
         from msgspec import convert
 
-        return convert(self.to_problem(), type=model)
+        problem = self.to_problem()
+        return convert(problem, type=model)
 
 
 def with_header(headers: Mapping[str, str] | None, name: str, value: str) -> dict[str, str]:

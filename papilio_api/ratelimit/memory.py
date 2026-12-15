@@ -30,17 +30,20 @@ class Memory:
     def fixed(self, quota: str, /) -> Rule:
         from limits.aio.strategies import FixedWindowRateLimiter
 
-        return native(quota, FixedWindowRateLimiter(self._storage))
+        limiter = FixedWindowRateLimiter(self._storage)
+        return native(quota, limiter)
 
     def sliding(self, quota: str, /) -> Rule:
         from limits.aio.strategies import SlidingWindowCounterRateLimiter
 
-        return native(quota, SlidingWindowCounterRateLimiter(self._storage))
+        limiter = SlidingWindowCounterRateLimiter(self._storage)
+        return native(quota, limiter)
 
     def rolling(self, quota: str, /) -> Rule:
         from limits.aio.strategies import MovingWindowRateLimiter
 
-        return native(quota, MovingWindowRateLimiter(self._storage))
+        limiter = MovingWindowRateLimiter(self._storage)
+        return native(quota, limiter)
 
 
 def native(quota: str, strategy: RateLimiter, /) -> Rule:
@@ -55,7 +58,8 @@ def native(quota: str, strategy: RateLimiter, /) -> Rule:
             if await strategy.hit(item, namespace, subject):
                 return allowed
             reset, remaining = await strategy.get_window_stats(item, namespace, subject)
-            wait = max(0, ceil((reset - time()) * 1_000))
+            milliseconds = ceil((reset - time()) * 1000)
+            wait = max(0, milliseconds)
             return Decision(False, item.amount, remaining, wait)
 
         return take

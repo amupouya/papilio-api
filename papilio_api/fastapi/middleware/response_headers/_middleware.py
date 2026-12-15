@@ -9,7 +9,8 @@ class ResponseHeadersMiddleware:
 
     def __init__(self, app: ASGIApp, *, headers: Mapping[str, str]) -> None:
         self.app = app
-        self._headers = tuple(headers.items())
+        entries = headers.items()
+        self._headers = tuple(entries)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or not self._headers:

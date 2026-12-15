@@ -32,7 +32,8 @@ def api_route(
     **options: Unpack[RouteOptions],
 ) -> Callable[[_Handler], _Handler]:
     """Declare a controller method as a route with native FastAPI options."""
-    definition = _Route(path, tuple(methods), rate_limit, options)
+    methods_tuple = tuple(methods)
+    definition = _Route(path, methods_tuple, rate_limit, options)
 
     def decorate(handler: _Handler) -> _Handler:
         declared = declared_routes(handler)

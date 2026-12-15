@@ -6,7 +6,8 @@ def main() -> None:
     """Run the native FastAPI CLI with a shared Papilio startup banner."""
     arguments = sys.argv[1:]
     if arguments in (["-V"], ["--version"]):
-        print(version("papilio-api"))
+        installed_version = version("papilio-api")
+        print(installed_version)
         return
 
     try:
