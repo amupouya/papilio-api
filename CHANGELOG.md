@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.5
+
+- Use the same `@rate_limit` decorator on async FastAPI and Litestar endpoints.
+  Stack independent limits by IP, request identity, or a field of the validated
+  request body. Rejected requests return 429 with `Retry-After`.
+- Configure `MemoryLimit` or `RedisLimit` once for the application. Omit the
+  global quota to enable route limits alone. Existing middleware and FastAPI
+  controller declarations remain available.
+
 ## 0.1.4
 
 - Opt into a single JSON failure envelope with `error_handlers()` in FastAPI
