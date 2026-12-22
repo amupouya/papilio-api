@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from papilio_api.errors import RateLimitMeta, TooManyRequestsError
@@ -10,11 +11,13 @@ if TYPE_CHECKING:
     from .redis import ClientType
 
 
-def redis_rule(quota: str | Rule, db: ClientType | None, prefix: str | None, /) -> Rule:
+def redis_limits(
+    quota: str | Rule | None, db: ClientType | None, prefix: str | None, /
+) -> tuple[Rule | None, Callable[[str], Rule] | None]:
     if isinstance(quota, Rule):
         if db is not None or prefix is not None:
             raise ValueError("The quota already selects a Redis client and prefix.")
-        return quota
+        return quota, quota.rolling
 
     if db is None or prefix is None:
         raise ValueError("A Redis client and prefix are required for a string quota.")
@@ -28,7 +31,8 @@ def redis_rule(quota: str | Rule, db: ClientType | None, prefix: str | None, /) 
             name="papilio_redis",
         ) from error
     backend = Redis(db, prefix=prefix)
-    return backend.fixed(quota)
+    rule = backend.fixed(quota) if quota is not None else None
+    return rule, backend.rolling
 
 
 def exceeded(result: Result, /) -> TooManyRequestsError:

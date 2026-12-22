@@ -40,6 +40,7 @@ class Rule:
     """A quota declaration prepared once per route, controller, or middleware."""
 
     _build: Callable[[str], Take]
+    rolling: Callable[[str], Rule] | None = None
 
     def prepare(self, scope: str, /) -> Take:
         if not scope:

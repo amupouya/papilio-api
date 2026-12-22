@@ -48,7 +48,7 @@ class Redis:
             window = policy(self._db, prefix=prefix, limit=item.amount, period=period)
             return window.take
 
-        return Rule(prepare)
+        return Rule(prepare, self.rolling)
 
     def token(self, quota: str, /, *, burst: int) -> Rule:
         item = quota_item(quota)
@@ -65,7 +65,7 @@ class Redis:
             )
             return bucket.take
 
-        return Rule(prepare)
+        return Rule(prepare, self.rolling)
 
     def multi(self, *quotas: str) -> Rule:
         if not 1 <= len(quotas) <= 16:
@@ -92,7 +92,7 @@ class Redis:
 
             return take
 
-        return Rule(prepare)
+        return Rule(prepare, self.rolling)
 
     def _key(self, scope: str, config: str, /) -> str:
         return f"papilio:limit:{self._prefix}:{quote(scope, safe='')}:{config}"
