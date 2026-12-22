@@ -57,7 +57,7 @@ success and error responses.
 | Controllers and validation | Feature-level controllers, typed native request parameters, and independently installable Pydantic and msgspec constraint types. |
 | Responses and errors | Typed results, partial batches, and pages in dataclass/Pydantic/msgspec, plus JSON error envelopes or standard Problem Details. |
 | List endpoints and HTTP behavior | Offset pagination, encrypted cursor links, ETags, deprecation and sunset headers, and bounded upload reads. |
-| Framework integrations | Optional Dishka scopes, request IDs, native testing and security hooks, the Papilio FastAPI CLI, FastAPI rate limits and timing logs, and optional Litestar OpenTelemetry. |
+| Framework integrations | Optional Dishka scopes, request IDs, native testing and security hooks, the Papilio FastAPI CLI, [FastAPI and Litestar rate limits](docs/rate-limit.md), FastAPI timing logs, and optional Litestar OpenTelemetry. |
 
 Read the [documentation](https://github.com/amupouya/papilio-api/blob/main/docs/README.md)
 for adapter-specific features and installation extras.

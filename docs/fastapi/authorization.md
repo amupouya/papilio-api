@@ -88,8 +88,6 @@ dependency can use `@inject` and `FromDishka` as in the
 For OAuth2 scopes, use native `Security` with the application's OAuth2 scheme.
 [FastAPI OAuth2 scopes](https://fastapi.tiangolo.com/advanced/security/oauth2-scopes/)
 
-A controller route's [rate limit](middleware.md#rate-limit-a-controller) runs
-after its declared dependencies. To count requests by identity, have a
-dependency put the verified user ID in `request.state` and configure
-`rate_limit_key=` to read it. Put authorization on the controller or route
-decorator so requests rejected there exit before the route quota is charged.
+The [handler quota](middleware.md#rate-limit-a-controller) runs after
+authorization dependencies. With a verified `user` argument, use
+`@rate_limit("5/minute", key=lambda _, user, **kwargs: user.id)`.

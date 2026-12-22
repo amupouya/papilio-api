@@ -1,13 +1,17 @@
 # Changelog
 
-## 0.1.5
+## 0.2.0
 
-- Use the same `@rate_limit` decorator on async FastAPI and Litestar endpoints.
-  Stack independent limits by IP, request identity, or a field of the validated
-  request body. Rejected requests return 429 with `Retry-After`.
-- Configure `MemoryLimit` or `RedisLimit` once for the application. Omit the
-  global quota to enable route limits alone. Existing middleware and FastAPI
-  controller declarations remain available.
+- Use `@rate_limit` on FastAPI and Litestar async handlers.
+  Share quotas across controllers and routers with `limits=[...]`. Global,
+  group and endpoint quotas apply together.
+- Select a key from validated handler arguments. Controller and router
+  keys receive the request. Counters use the chosen value directly.
+- Group quotas by the registered path and endpoint quotas by HTTP method
+  and path template, including router prefixes.
+- **Breaking change** Replace FastAPI limit dependencies, route keywords
+  and app-level strategy arguments with the shared decorator and one
+  MemoryLimit or RedisLimit middleware. See the [migration guide](docs/rate-limit.md).
 
 ## 0.1.4
 

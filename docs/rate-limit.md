@@ -39,22 +39,24 @@ This FastAPI controller uses the validated `data` argument directly.
 from papilio_api.fastapi import BaseIn, Controller, FastAPI, post
 from papilio_api.fastapi.middleware import MemoryLimit
 from papilio_api.ratelimit import rate_limit
-from papilio_api.val.pydantic import Mobile
 
 
-class LoginIn(BaseIn):
-    mobile: Mobile
+class ExportIn(BaseIn):
+    project: str
 
 
-class Auth(Controller):
-    @post("/login")
+class Exports(Controller):
+    limits = [rate_limit("30/minute")]
+    path = "/reports"
+
+    @post("/export")
     @rate_limit("5/minute")
-    @rate_limit("10/hour", body=lambda data: data.mobile)
-    async def login(self, data: LoginIn) -> dict[str, bool]:
+    @rate_limit("10/hour", key=lambda _, data: data.project)
+    async def export(self, data: ExportIn) -> dict[str, bool]:
         return {"accepted": True}
 
 
-app = FastAPI(controllers=[Auth])
+app = FastAPI(controllers=[Exports])
 app.add_middleware(MemoryLimit, quota="60/minute")
 ```
 
@@ -69,36 +71,52 @@ from papilio_api.litestar.middleware import MemoryLimit
 from papilio_api.ratelimit import rate_limit
 
 
-class LoginIn(Struct):
-    mobile: str
+class ExportIn(Struct):
+    project: str
 
 
-@post("/login")
+@post("/export")
 @rate_limit("5/minute")
-@rate_limit("10/hour", body=lambda data: data.mobile)
-async def login(data: JSONBody[LoginIn]) -> dict[str, bool]:
+@rate_limit("10/hour", key=lambda data: data.project)
+async def export(data: JSONBody[ExportIn]) -> dict[str, bool]:
     return {"accepted": True}
 
 
-app = Litestar(route_handlers=[login], middleware=[MemoryLimit(quota="60/minute")])
+app = Litestar(route_handlers=[export], middleware=[MemoryLimit(quota="60/minute")])
 ```
 
-The global quota runs before input validation. Decorators run in order after
-validation and stop at the first rejection. An earlier check still counts if
-a later check rejects the request. Use the default for the client address,
-`body=` for the validated parameter named `data`, or `key=` for a synchronous
-request selector such as `lambda request: request.user.id` after authentication.
-Selectors return a string or integer. Use an annotated function for strict
-type checking. Papilio hashes custom selector values before using them in key names.
-This prevents plaintext identifiers in keys. Use an opaque identifier if
-the value must also resist guessing.
+## Scope and key
 
-String quotas on decorators use rolling windows. Pass a prepared backend
-rule such as `backend.sliding("5/minute")` to change the algorithm.
-The default scope uses the handler's qualified name, key source and decorator
-position. Specify `scope=` for a stable or deliberately shared counter.
-Decorated async handlers require the middleware. Missing middleware is a
-configuration error. Native FastAPI `rate_limit=` keeps its existing behavior.
+The application checks the global quota first. A router or controller
+shares a counter across its routes. Each handler can add independent quotas.
+Checks stop at the first rejection. Earlier admissions still count.
+The handler decorator runs after validation. Group checks run in the
+FastAPI endpoint wrapper or the Litestar middleware.
+
+The default identity is the client IP. A handler's synchronous `key`
+receives the same positional and keyword arguments as the handler, including
+`self` on methods. Match keyword names and use `**kwargs` for unused
+dependencies. A group or application key receives the request. Select
+identities available at that stage. The backend uses the string form of
+the result directly. Avoid sensitive values in Redis keys.
+
+The default scope combines the HTTP method and registered path template.
+For example, `GET /v1/reports/1` and `GET /v1/reports/2` share a quota
+on `GET:/v1/reports/{item}`. A controller or router uses its full prefix.
+Stacked checks have separate slots. Use the same explicit `scope` and
+quota to share a counter deliberately across handlers.
+
+String quotas on decorators use rolling windows. Pass a prepared rule such
+as `backend.sliding("5/minute")` to change the algorithm. The middleware
+is required even when you only set per-route limits.
+
+## Migration from 0.1
+
+Replace the FastAPI route keyword with `@rate_limit(...)` on the handler.
+Use the class variable `limits = [rate_limit(...)]` on controllers and
+pass `limits=[rate_limit(...)]` to routers.
+Install one middleware and supply a rule or selector on the declaration
+instead of passing a strategy or key to the application constructor.
 
 ## FastAPI
 

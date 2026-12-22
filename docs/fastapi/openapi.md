@@ -17,6 +17,8 @@ without write access. The `writer` credential has access to the route.
 ```python
 from papilio_api.errors import InvalidInputError, TooManyRequestsError, ValidationIssue
 from papilio_api.fastapi import BaseIn, Controller, Depends, FastAPI, post, problem_handlers
+from papilio_api.fastapi.middleware import MemoryLimit
+from papilio_api.ratelimit import rate_limit
 from papilio_api.fastapi.security import authenticate, authorize
 
 
@@ -40,7 +42,6 @@ class Profiles(Controller):
     @post(
         "/profiles",
         dependencies=[Depends(can_write)],
-        rate_limit="2/minute",
         responses={
             401: {
                 "description": "Missing or invalid credentials",
@@ -64,11 +65,13 @@ class Profiles(Controller):
             },
         },
     )
+    @rate_limit("2/minute")
     async def create(self, data: ProfileIn) -> ProfileIn:
         return data
 
 
 app = FastAPI(controllers=[Profiles], exception_handlers=problem_handlers(validation=True))
+app.add_middleware(MemoryLimit)
 ```
 
 ```bash
