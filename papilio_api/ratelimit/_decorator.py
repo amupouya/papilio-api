@@ -1,27 +1,34 @@
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from contextvars import ContextVar
+from dataclasses import dataclass
 from functools import cache, wraps
-from hashlib import sha256
-from typing import ParamSpec, TypeVar, cast
+from typing import TypeVar, cast
 
 from ._http import exceeded
 from ._rule import Rule, Take, quota_item
 from .memory import Memory
 
-_P = ParamSpec("_P")
-_T = TypeVar("_T")
-_Handler = Callable[_P, Awaitable[_T]]
+_Handler = TypeVar("_Handler", bound=Callable[..., object])
 _Key = Callable[..., str | int]
 _Resolve = Callable[[str | Rule, str], Take]
-current_limits: ContextVar[tuple[object, str, _Resolve, Callable[..., object]]] = ContextVar(
-    "papilio_route_limits"
-)
+
+
+@dataclass(slots=True)
+class RequestLimits:
+    request: object
+    address: str
+    resolve: _Resolve
+    reject: Callable[..., object]
+    route: Callable[..., tuple[str, str]]
+
+
+current_limits: ContextVar[RequestLimits | None] = ContextVar("papilio_route_limits")
 
 
 def route_limits(rolling: Callable[[str], Rule] | None = None) -> _Resolve:
-    """Cache prepared rules per application, never per request or identity."""
+    """Prepare a counter once per application and registered scope."""
 
     @cache
     def resolve(quota: str | Rule, scope: str) -> Take:
@@ -34,48 +41,63 @@ def route_limits(rolling: Callable[[str], Rule] | None = None) -> _Resolve:
     return resolve
 
 
-def rate_limit(
-    quota: str | Rule,
-    *,
-    body: _Key | None = None,
-    key: _Key | None = None,
-    scope: str | None = None,
-) -> Callable[[_Handler[_P, _T]], _Handler[_P, _T]]:
-    """Limit an async endpoint by client address, request key, or validated data."""
-    if body is not None and key is not None:
-        raise ValueError("Choose either body or key.")
+@dataclass(frozen=True, slots=True)
+class Limit:
+    quota: str | Rule
+    key: _Key | None
+    scope: str | None
+
+    def __call__(self, handler: _Handler) -> _Handler:
+        if isinstance(handler, type):
+            raise TypeError("Set limits on the controller class and decorate individual handlers.")
+        index = getattr(handler, "__papilio_limit_count__", 0)
+        wrapped = bind_limits(handler, (self,), index=index)
+        vars(wrapped)["__papilio_limit_count__"] = index + 1
+        return wrapped
+
+
+def rate_limit(quota: str | Rule, *, key: _Key | None = None, scope: str | None = None) -> Limit:
+    """Declare a quota for a handler, controller or router."""
     if isinstance(quota, str):
         quota_item(quota)
     if scope == "":
         raise ValueError("A rate-limit scope cannot be empty.")
+    return Limit(quota, key, scope)
 
-    def decorate(handler: _Handler[_P, _T]) -> _Handler[_P, _T]:
-        source = "body" if body is not None else "key" if key is not None else "ip"
-        selector = body if body is not None else key
-        index = getattr(handler, "__papilio_limit_count__", 0)
-        name = scope or f"{handler.__module__}.{handler.__qualname__}:{source}:{index}"
 
-        @wraps(handler)
-        async def limited(*args: _P.args, **kwargs: _P.kwargs) -> _T:
-            context = current_limits.get(None)
-            if context is None:
-                raise RuntimeError("Install MemoryLimit or RedisLimit to use @rate_limit.")
-            request, identity, resolve, reject = context
-            if selector is not None:
-                value = selector(kwargs["data"] if body is not None else request)
-                # Keep submitted values such as phone numbers out of Redis key names.
-                subject = str(value).encode()
-                identity = sha256(subject).hexdigest()
-            check = resolve(quota, name)
-            result = await check(identity)
-            if not result.allowed:
-                error = exceeded(result)
-                denied = reject(request, error)
-                return cast(_T, denied)
-            response = await handler(*args, **kwargs)
-            return response
+def bind_limits(
+    handler: _Handler, limits: Sequence[Limit], *, suffix: str | None = None, index: int = 0
+) -> _Handler:
+    """Bind the route once. Resolve the final mount prefix after routing."""
+    call = cast(Callable[..., Awaitable[object]], handler)
+    segments = suffix.count("/") if suffix else 0
 
-        vars(limited)["__papilio_limit_count__"] = index + 1
-        return limited
+    @wraps(handler)
+    async def limited(*args: object, **kwargs: object) -> object:
+        try:
+            context = current_limits.get()
+        except LookupError as error:
+            raise RuntimeError("Install MemoryLimit or RedisLimit to use @rate_limit.") from error
+        if context is not None:
+            method, path = context.route(context.request)
+            if suffix is None:
+                path = f"{method}:{path}"
+            elif segments:
+                path = path.rsplit("/", segments)[0] or "/"
+            for position, limit in enumerate(limits, index):
+                name = limit.scope or (f"{path}:{position}" if position else path)
+                identity = context.address
+                if limit.key is not None:
+                    value = (
+                        limit.key(*args, **kwargs) if suffix is None else limit.key(context.request)
+                    )
+                    identity = str(value)
+                take = context.resolve(limit.quota, name)
+                result = await take(identity)
+                if not result.allowed:
+                    error = exceeded(result)
+                    return context.reject(context.request, error)
+        response = await call(*args, **kwargs)
+        return response
 
-    return decorate
+    return cast(_Handler, limited)

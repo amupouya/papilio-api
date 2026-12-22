@@ -171,3 +171,37 @@ async def test_bearer_token_composes_with_a_dishka_verifier_and_custom_error() -
     assert (accepted.status_code, accepted.json()) == (200, "alice")
     assert len(provider.sessions) == 2
     assert all(session.closed for session in provider.sessions)
+
+
+@pytest.mark.anyio
+async def test_key_receives_injected_values_and_validated_path() -> None:
+    from papilio_api.fastapi.middleware import MemoryLimit
+    from papilio_api.ratelimit import rate_limit
+
+    class Tenant:
+        name = "test"
+
+    def report_key(_: object, item: int, tenant: Tenant) -> str:
+        return f"{tenant.name}:{item}"
+
+    class Reports(Controller):
+        limits = [rate_limit("5/minute")]
+        route_class = DishkaRoute
+        path = "/reports"
+
+        @get("/{item}")
+        @rate_limit("1/minute", key=report_key)
+        async def detail(self, item: int, tenant: FromDishka[Tenant]) -> str:
+            return tenant.name
+
+    provider = Provider(scope=Scope.REQUEST)
+    provider.provide(Tenant)
+    app = FastAPI(controllers=[Reports])
+    app.add_middleware(MemoryLimit)
+    async with make_async_container(provider) as container:
+        setup_dishka(container, app)
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            assert (await client.get("/reports/01")).status_code == 200
+            assert (await client.get("/reports/1")).status_code == 429
+            assert (await client.get("/reports/2")).status_code == 200

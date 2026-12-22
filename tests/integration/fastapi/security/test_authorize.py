@@ -9,7 +9,6 @@ from dishka import Provider, Scope, make_async_container
 from papilio_api.errors import NotFoundError, TooManyRequestsError
 from papilio_api.fastapi import Controller, Depends, FastAPI, get, post, problem_handlers
 from papilio_api.fastapi.dependencies.dishka import FromDishka, inject, setup_dishka
-from papilio_api.fastapi.inputs import Request
 from papilio_api.fastapi.security import authenticate, authorize
 
 
@@ -41,19 +40,17 @@ async def test_controller_and_handler_permissions_run_before_the_users_quota() -
     can_export = authorize(current_user, lambda user: "reports:export" in user.permissions)
     assert_type(can_export, Callable[..., Awaitable[User]])
 
-    async def bind_quota_identity(
-        request: Request, user: Annotated[User, Depends(current_user)]
-    ) -> None:
-        request.state.user_id = user.id
+    from papilio_api.fastapi.middleware import MemoryLimit
+    from papilio_api.ratelimit import rate_limit
 
-    def quota_key(request: Request) -> str:
-        return str(request.state.user_id)
+    def quota_key(_: object, user: User) -> str:
+        return user.id
 
     quota_example = TooManyRequestsError(meta={"limit": 1, "remaining": 0})
 
     class Reports(Controller):
         path = "/reports"
-        dependencies = (Depends(can_read), Depends(bind_quota_identity))
+        dependencies = (Depends(can_read),)
 
         @get("")
         async def list_reports(self, user: Annotated[User, Depends(current_user)]) -> str:
@@ -62,7 +59,6 @@ async def test_controller_and_handler_permissions_run_before_the_users_quota() -
         @post(
             "/export",
             dependencies=[Depends(can_export)],
-            rate_limit="1/minute",
             responses={
                 401: {
                     "headers": {
@@ -79,11 +75,13 @@ async def test_controller_and_handler_permissions_run_before_the_users_quota() -
                 },
             },
         )
+        @rate_limit("1/minute", key=quota_key)
         async def export(self, user: Annotated[User, Depends(can_export)]) -> str:
             exported_by.append(user.id)
             return user.id
 
-    app = FastAPI(controllers=[Reports], rate_limit_key=quota_key)
+    app = FastAPI(controllers=[Reports])
+    app.add_middleware(MemoryLimit)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         missing = await client.post("/reports/export")

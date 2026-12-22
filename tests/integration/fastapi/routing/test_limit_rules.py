@@ -6,7 +6,7 @@ import pytest
 
 from papilio_api.fastapi import Controller, FastAPI, error_handlers, get, post
 from papilio_api.fastapi.middleware import MemoryLimit
-from papilio_api.ratelimit import Memory
+from papilio_api.ratelimit import Memory, rate_limit
 
 
 @pytest.mark.anyio
@@ -15,21 +15,23 @@ async def test_routes_can_pick_a_rule_without_setting_an_app_strategy() -> None:
     selected = memory.rolling("1/minute")
 
     class Auth(Controller):
-        rate_limit = "1/minute"
-
         @get("/profile")
+        @rate_limit("1/minute")
         async def profile(self) -> str:
             return "profile"
 
-        @post("/login", rate_limit=selected)
+        @post("/login")
+        @rate_limit(selected)
         async def login(self) -> str:
             return "login"
 
-        @post("/verify", rate_limit=selected)
+        @post("/verify")
+        @rate_limit(selected)
         async def verify(self) -> str:
             return "verify"
 
     app = FastAPI(controllers=[Auth])
+    app.add_middleware(MemoryLimit)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         assert (await client.get("/profile")).status_code == 200
@@ -72,11 +74,14 @@ async def test_redis_route_rules_share_quota_across_two_apps(envelope: bool) -> 
 
     def app_for(selected: Rule) -> FastAPI:
         class Auth(Controller):
-            @post("/login", rate_limit=selected)
+            @post("/login")
+            @rate_limit(selected)
             async def login(self) -> str:
                 return "login"
 
-        return FastAPI(controllers=[Auth], exception_handlers=error_handlers() if envelope else {})
+        app = FastAPI(controllers=[Auth], exception_handlers=error_handlers() if envelope else {})
+        app.add_middleware(MemoryLimit)
+        return app
 
     prefix = f"test:{uuid4().hex}"
     async with Client.from_url(url) as first, Client.from_url(url) as second:
@@ -107,44 +112,42 @@ async def test_redis_route_rules_share_quota_across_two_apps(envelope: bool) -> 
 
 
 @pytest.mark.anyio
-async def test_login_limits_use_the_validated_body_and_client_independently() -> None:
+async def test_export_limits_use_the_validated_body_and_client_independently() -> None:
     from pydantic import BaseModel
-
-    from papilio_api.ratelimit import rate_limit
 
     calls: list[str] = []
 
-    class Login(BaseModel):
-        mobile: str
-        password: str
+    class Export(BaseModel):
+        project: str
+        format: str
 
-    def mobile(data: Login) -> str:
-        return data.mobile
+    def project(_: object, payload: Export) -> str:
+        return payload.project
 
-    class Auth(Controller):
-        @post("/login")
+    class Exports(Controller):
+        @post("/export")
         @rate_limit("3/minute")
-        @rate_limit("1/minute", body=mobile)
-        async def login(self, data: Login) -> str:
-            calls.append(data.mobile)
+        @rate_limit("1/minute", key=project)
+        async def export(self, payload: Export) -> str:
+            calls.append(payload.project)
             return "ok"
 
-    app = FastAPI(controllers=[Auth])
+    app = FastAPI(controllers=[Exports])
     app.add_middleware(MemoryLimit)
     transport = httpx.ASGITransport(app=app)
-    first = {"mobile": "09123456789", "password": "test"}
+    first = {"project": "alpha", "format": "csv"}
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        invalid = await client.post("/login", json={"mobile": first["mobile"]})
+        invalid = await client.post("/export", json={"project": first["project"]})
         assert invalid.status_code == 422
-        assert (await client.post("/login", json=first)).status_code == 200
-        denied = await client.post("/login", json=first)
+        assert (await client.post("/export", json=first)).status_code == 200
+        denied = await client.post("/export", json=first)
         assert denied.status_code == 429
         assert int(denied.headers["retry-after"]) > 0
-        second = {**first, "mobile": "09123456788"}
-        assert (await client.post("/login", json=second)).status_code == 200
-        third = {**first, "mobile": "09123456787"}
-        assert (await client.post("/login", json=third)).status_code == 429
-    assert calls == [first["mobile"], second["mobile"]]
+        second = {**first, "project": "beta"}
+        assert (await client.post("/export", json=second)).status_code == 200
+        third = {**first, "project": "gamma"}
+        assert (await client.post("/export", json=third)).status_code == 429
+    assert calls == [first["project"], second["project"]]
 
 
 @pytest.mark.anyio
@@ -153,18 +156,17 @@ async def test_decorated_redis_limit_is_shared_by_two_apps() -> None:
     if not url:
         pytest.skip("Set PAPILIO_TEST_REDIS_URL.")
 
-    from fastapi import Request
     from papilio_redis import Client
 
     from papilio_api.fastapi.middleware import RedisLimit
-    from papilio_api.ratelimit import rate_limit
+    from papilio_api.ratelimit.redis import Redis
 
-    def report(request: Request) -> int:
-        return int(request.path_params["number"])
+    def report(_: object, number: int) -> int:
+        return number
 
     class Reports(Controller):
         @get("/reports/{number}")
-        @rate_limit("1/minute", key=report)
+        @rate_limit("1/minute", key=report, scope="reports")
         async def detail(self, number: int) -> int:
             return number
 
@@ -177,14 +179,33 @@ async def test_decorated_redis_limit_is_shared_by_two_apps() -> None:
             async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
                 response = await client.get("/reports/1")
                 assert response.status_code == status
+            backend = Redis(db, prefix=prefix)
+            quota = backend.rolling("1/minute")
+            take = quota.prepare("reports")
+            decision = await take("1")
+            assert not decision.allowed
     assert response.json()["error"]["meta"] == {"limit": 1, "remaining": 0}
 
 
-def test_rate_limit_rejects_ambiguous_identity() -> None:
-    from papilio_api.ratelimit import rate_limit
+@pytest.mark.anyio
+async def test_explicit_disable_and_missing_middleware_are_distinct() -> None:
+    class Status(Controller):
+        limits = [rate_limit("1/minute")]
 
-    def identity(value: object) -> str:
-        return str(value)
+        @get("/status")
+        @rate_limit("1/minute")
+        async def status(self) -> str:
+            return "ok"
 
-    with pytest.raises(ValueError, match="body or key"):
-        rate_limit("5/minute", body=identity, key=identity)
+    app = FastAPI(controllers=[Status])
+    app.add_middleware(MemoryLimit, enabled=False)
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        assert (await client.get("/status")).status_code == 200
+        assert (await client.get("/status")).status_code == 200
+
+    missing = FastAPI(controllers=[Status])
+    transport = httpx.ASGITransport(app=missing)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        with pytest.raises(RuntimeError, match="Install MemoryLimit"):
+            await client.get("/status")

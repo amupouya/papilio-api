@@ -1,4 +1,5 @@
-from ._native import Controller, Litestar, Router, delete, get, head, patch, post, put, route
+from ._native import Litestar, delete, get, head, patch, post, put, route
+from ._routing import Controller, Router
 from .errors import error_handlers, problem_handlers
 
 __all__ = [

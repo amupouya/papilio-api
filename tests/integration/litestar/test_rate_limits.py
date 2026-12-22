@@ -72,31 +72,31 @@ async def test_limit_decorator_uses_the_decoded_model(envelope: bool) -> None:
     from papilio_api.litestar import post
     from papilio_api.ratelimit import rate_limit
 
-    class Login(Struct):
-        mobile: str
+    class Export(Struct):
+        project: str
 
-    def mobile(data: Login) -> str:
-        return data.mobile
+    def project(data: Export) -> str:
+        return data.project
 
-    @post("/login")
-    @rate_limit("1/minute", body=mobile)
-    async def login(data: JSONBody[Login]) -> str:
-        return data.mobile
+    @post("/export")
+    @rate_limit("1/minute", key=project)
+    async def export(data: JSONBody[Export]) -> str:
+        return data.project
 
     app = Litestar(
-        route_handlers=[login],
+        route_handlers=[export],
         middleware=[MemoryLimit(quota="5/minute")],
         exception_handlers=error_handlers() if envelope else None,
     )
     async with AsyncTestClient(app) as client:
-        assert (await client.post("/login", json={})).status_code == 400
-        first = {"mobile": "09123456789"}
-        assert (await client.post("/login", json=first)).status_code == 201
-        denied = await client.post("/login", json=first)
+        assert (await client.post("/export", json={})).status_code == 400
+        first = {"project": "alpha"}
+        assert (await client.post("/export", json=first)).status_code == 201
+        denied = await client.post("/export", json=first)
         assert denied.status_code == 429
         assert int(denied.headers["retry-after"]) > 0
-        second = {"mobile": "09123456788"}
-        assert (await client.post("/login", json=second)).status_code == 201
+        second = {"project": "beta"}
+        assert (await client.post("/export", json=second)).status_code == 201
     if envelope:
         assert denied.json()["success"] is False
     else:
@@ -131,3 +131,40 @@ async def test_decorated_litestar_routes_share_redis_without_a_global_quota() ->
             response = await client.get("/summary")
             assert response.status_code == status
     assert int(response.headers["retry-after"]) > 0
+
+
+@pytest.mark.anyio
+async def test_nested_router_controller_and_route_limits() -> None:
+    from litestar.params import FromPath
+
+    from papilio_api.litestar import Controller, Router
+    from papilio_api.ratelimit import rate_limit
+
+    class Files(Controller):
+        limits = [rate_limit("2/minute")]
+        path = "/files"
+
+        @get("/{item:int}")
+        @rate_limit("1/minute")
+        async def detail(self, item: FromPath[int]) -> int:
+            return item
+
+        @get("/recent")
+        async def recent(self) -> str:
+            return "ok"
+
+    @get("/other")
+    async def other() -> str:
+        return "ok"
+
+    routes = [
+        Router(path=path, route_handlers=[Files, other], limits=[rate_limit("3/minute")])
+        for path in ("/v1", "/v2")
+    ]
+    app = Litestar(route_handlers=routes, middleware=[MemoryLimit()])
+    async with AsyncTestClient(app) as client:
+        assert (await client.get("/v1/files/1")).status_code == 200
+        assert (await client.get("/v1/files/2")).status_code == 429
+        assert (await client.get("/v1/files/recent")).status_code == 429
+        assert (await client.get("/v1/other")).status_code == 429
+        assert (await client.get("/v2/files/2")).status_code == 200

@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from papilio_api.errors import ConflictError, UnauthorizedError
 from papilio_api.fastapi import Controller, FastAPI, error_handlers, get
 from papilio_api.fastapi.middleware import MemoryLimit
+from papilio_api.ratelimit import rate_limit
 from papilio_api.responses import ItemError
 from papilio_api.responses.pydantic import PartialResult
 
@@ -35,7 +36,8 @@ async def crash() -> None:
 
 
 class Reports(Controller):
-    @get("/reports", rate_limit="1/minute")
+    @get("/reports")
+    @rate_limit("1/minute")
     async def reports(self) -> PartialResult[list[int]]:
         error = ItemError(("body", "items", 1), "missing", "Item was not found.")
         return PartialResult(data=[42], errors=[error])
@@ -44,6 +46,7 @@ class Reports(Controller):
 @pytest.mark.anyio
 async def test_error_handlers_cover_native_and_application_failures() -> None:
     app = FastAPI(controllers=[Reports], exception_handlers=error_handlers())
+    app.add_middleware(MemoryLimit)
     app.add_api_route("/orders", create_order, methods=["POST"])
     app.add_api_route("/conflict", conflict)
     app.add_api_route("/auth", unauthorized)

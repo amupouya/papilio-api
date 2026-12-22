@@ -1,11 +1,10 @@
 import httpx
 import pytest
-from limits.aio.storage import MemoryStorage
-from limits.aio.strategies import FixedWindowRateLimiter
 
-from papilio_api.fastapi import Depends, FastAPI, Router, problem_handlers
+from papilio_api.fastapi import FastAPI, Router, problem_handlers
 from papilio_api.fastapi.inputs import Request
-from papilio_api.fastapi.middleware import RateLimit, RateLimitMiddleware
+from papilio_api.fastapi.middleware import MemoryLimit
+from papilio_api.ratelimit import rate_limit
 
 
 def _client_key(request: Request) -> str:
@@ -14,22 +13,21 @@ def _client_key(request: Request) -> str:
 
 @pytest.mark.anyio
 async def test_route_and_router_limits_keep_independent_scopes_and_callers() -> None:
-    storage = MemoryStorage()
-    strategy = FixedWindowRateLimiter(storage)
-    reports = RateLimit("1/minute", strategy=strategy, scope="reports", key=_client_key)
-    exports = RateLimit("1/minute", strategy=strategy, scope="reports/archive", key=_client_key)
     app = FastAPI(exception_handlers=problem_handlers())
-    router = Router(prefix="/reports", dependencies=[Depends(reports)])
+    app.add_middleware(MemoryLimit)
+    reports = rate_limit("1/minute", key=_client_key)
+    router = Router(prefix="/reports", limits=[reports])
 
     async def list_reports() -> list[str]:
         return ["report"]
 
     router.add_api_route("", list_reports, methods=["GET"])
 
+    @rate_limit("1/minute")
     async def export() -> list[str]:
         return ["export"]
 
-    app.add_api_route("/export", export, methods=["GET"], dependencies=[Depends(exports)])
+    app.add_api_route("/export", export, methods=["GET"])
 
     app.include_router(router)
     first_client = {"X-Test-Client": "archive/alpha"}
@@ -51,11 +49,8 @@ async def test_route_and_router_limits_keep_independent_scopes_and_callers() -> 
 
 @pytest.mark.anyio
 async def test_application_middleware_sends_a_problem_before_the_handler() -> None:
-    storage = MemoryStorage()
-    strategy = FixedWindowRateLimiter(storage)
-    limit = RateLimit("1/minute", strategy=strategy, scope="api")
     app = FastAPI()
-    app.add_middleware(RateLimitMiddleware, limit=limit)
+    app.add_middleware(MemoryLimit, quota="1/minute")
     calls = 0
 
     async def reports() -> int:
