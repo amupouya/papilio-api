@@ -7,7 +7,7 @@
   <p>ابزارهای تایپ‌دار HTTP برای برنامه‌های ماژولار پایتون، بر پایهٔ FastAPI و Litestar</p>
   <p>بر پایهٔ <a href="https://fastapi.tiangolo.com/">FastAPI</a> و <a href="https://litestar.dev/">Litestar</a></p>
   <p>
-    <a href="https://github.com/amupouya/papilio-api/blob/main/CHANGELOG.md"><img alt="نسخهٔ مخزن 0.1.2" src="https://img.shields.io/badge/version-0.1.2-A600E8"></a>
+    <a href="https://github.com/amupouya/papilio-api/blob/main/CHANGELOG.md"><img alt="نسخهٔ مخزن 0.2.1" src="https://img.shields.io/badge/version-0.2.1-A600E8"></a>
     <a href="https://pypi.org/project/papilio-api/"><img alt="نسخهٔ منتشرشده در PyPI" src="https://img.shields.io/pypi/v/papilio-api?color=A600E8"></a>
     <a href="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml"><img alt="وضعیت CI روی main" src="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
     <a href="https://t.me/papilio_framework"><img alt="کانال تلگرام Papilio" src="https://img.shields.io/badge/Telegram-Papilio-26A5E4?logo=telegram&amp;logoColor=white"></a>
@@ -56,6 +56,7 @@ python -m pip install 'papilio-api[litestar]' uvicorn
 | بخش | ابزارها |
 | --- | --- |
 | کنترلر و اعتبارسنجی | کنترلرهای ماژولار، پارامترهای تایپ‌دار بومی و نوع‌های اعتبارسنجی Pydantic و msgspec با نصب مستقل |
+| [فرادادهٔ جست‌وجو](docs/search.md) | گزینه‌های انتخاب، بازه‌ها و مرتب‌سازی برای dataclass، Pydantic و msgspec |
 | پاسخ و خطا | نتیجه، موفقیت جزئی و صفحه‌بندیِ تایپ‌دار با dataclass، Pydantic و msgspec، و پاسخ خطا در قالب JSON یکدست یا Problem Details |
 | لیست و رفتار HTTP | صفحه‌بندی شماره‌ای، لینک‌های cursor رمزنگاری‌شده، ETag، هدرهای deprecation و sunset و خواندن فایل آپلودی به‌صورت قطعه‌ای |
 | اتصال به فریمورک | Dishka اختیاری، شناسهٔ درخواست، ابزارهای بومی تست و امنیت، CLI پاپیلیو برای FastAPI، محدودیت نرخ و لاگ زمان درخواست در FastAPI و OpenTelemetry اختیاری در Litestar |

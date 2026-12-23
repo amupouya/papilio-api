@@ -7,7 +7,7 @@
   <p>Typed HTTP tools for modular Python applications, powered by FastAPI and Litestar.</p>
   <p>Powered by <a href="https://fastapi.tiangolo.com/">FastAPI</a> and <a href="https://litestar.dev/">Litestar</a></p>
   <p>
-    <a href="https://github.com/amupouya/papilio-api/blob/main/CHANGELOG.md"><img alt="Repository version 0.1.2" src="https://img.shields.io/badge/version-0.1.2-A600E8"></a>
+    <a href="https://github.com/amupouya/papilio-api/blob/main/CHANGELOG.md"><img alt="Repository version 0.2.1" src="https://img.shields.io/badge/version-0.2.1-A600E8"></a>
     <a href="https://pypi.org/project/papilio-api/"><img alt="Published version on PyPI" src="https://img.shields.io/pypi/v/papilio-api?color=A600E8"></a>
     <a href="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml"><img alt="CI status on main" src="https://github.com/amupouya/papilio-api/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push"></a>
     <a href="https://t.me/papilio_framework"><img alt="Papilio Telegram channel" src="https://img.shields.io/badge/Telegram-Papilio-26A5E4?logo=telegram&amp;logoColor=white"></a>
@@ -55,6 +55,7 @@ success and error responses.
 | Capability | Tools |
 | --- | --- |
 | Controllers and validation | Feature-level controllers, typed native request parameters, and independently installable Pydantic and msgspec constraint types. |
+| [Search metadata](docs/search.md) | Typed choices, ranges and sort options for dataclasses, Pydantic and msgspec. |
 | Responses and errors | Typed results, partial batches, and pages in dataclass/Pydantic/msgspec, plus JSON error envelopes or standard Problem Details. |
 | List endpoints and HTTP behavior | Offset pagination, encrypted cursor links, ETags, deprecation and sunset headers, and bounded upload reads. |
 | Framework integrations | Optional Dishka scopes, request IDs, native testing and security hooks, the Papilio FastAPI CLI, [FastAPI and Litestar rate limits](docs/rate-limit.md), FastAPI timing logs, and optional Litestar OpenTelemetry. |

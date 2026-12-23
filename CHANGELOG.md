@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Add [search metadata](docs/search.md) for selections, ranges and sorting.
+- Allow code-only validation and batch errors with request locations.
+- Add indexed error conversion and `InvalidInputError.from_items`.
+
 ## 0.2.0
 
 - Use `@rate_limit` on FastAPI and Litestar async handlers.
