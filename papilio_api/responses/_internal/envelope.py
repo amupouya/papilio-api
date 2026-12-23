@@ -1,6 +1,6 @@
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Literal, NotRequired, TypedDict
+from typing import ClassVar, Literal, NotRequired, Protocol, TypedDict
 
 from .problem import ValidationIssueDetails
 
@@ -29,4 +29,27 @@ class ItemError:
 
     location: tuple[str | int, ...]
     code: str
-    detail: str
+    detail: str | None = None
+
+
+class IndexedError(Protocol):
+    """Minimum contract for an error associated with an input position."""
+
+    code: ClassVar[str]
+    index: int | None
+
+
+def item_errors(
+    errors: Iterable[IndexedError],
+    *location: str | int,
+    suffix: tuple[str | int, ...] = (),
+) -> list[ItemError]:
+    """Add input positions to a caller-owned request location."""
+    items: list[ItemError] = []
+    for error in errors:
+        path = location
+        if error.index is not None:
+            path = (*location, error.index, *suffix)
+        item = ItemError(path, error.code)
+        items.append(item)
+    return items

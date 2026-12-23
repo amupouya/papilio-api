@@ -1,10 +1,11 @@
 from dataclasses import asdict
+from typing import ClassVar
 
 import msgspec
 from pydantic import BaseModel
 
 from papilio_api.errors import ConflictError, InvalidInputError, ValidationIssue
-from papilio_api.responses import Error, ItemError
+from papilio_api.responses import Error, ItemError, item_errors
 from papilio_api.responses import dataclass as dataclass_models
 from papilio_api.responses import msgspec as msgspec_models
 from papilio_api.responses import pydantic as pydantic_models
@@ -100,3 +101,29 @@ def test_native_response_models_encode_partial_results() -> None:
     assert msgspec.json.decode(msgspec.json.encode(dataclass_result)) == expected
     assert pydantic_result.model_dump(mode="json") == expected
     assert msgspec.json.decode(msgspec.json.encode(msgspec_result)) == expected
+
+
+def test_machine_readable_errors_need_no_display_text() -> None:
+    item = ItemError(("body", "items", 0), "unavailable")
+    result = pydantic_models.PartialResult(data=[2], errors=[item])
+    details = result.model_dump(mode="json")["errors"]
+    assert details == [{"location": ["body", "items", 0], "code": "unavailable"}]
+    error = InvalidInputError.from_items([item], code="none_available")
+    assert error.to_error()["code"] == "none_available"
+    assert error.to_problem().get("errors") == [
+        {"location": ("body", "items", 0), "code": "unavailable"}
+    ]
+
+
+def test_indexed_errors_preserve_unindexed_and_nested_locations() -> None:
+    class Issue:
+        code: ClassVar[str] = "missing"
+
+        def __init__(self, index: int | None) -> None:
+            self.index = index
+
+    errors = item_errors([Issue(0), Issue(None)], "body", "items", suffix=("value",))
+    assert errors == [
+        ItemError(("body", "items", 0, "value"), "missing"),
+        ItemError(("body", "items"), "missing"),
+    ]

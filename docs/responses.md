@@ -154,3 +154,27 @@ an endpoint needs to report several issues together.
 
 To put those details under a single `error` property instead, see the
 [JSON error envelope](errors.md#use-the-json-error-envelope).
+
+## Indexed batch errors
+
+An item failure can carry just a stable code and the path in the request.
+The application decides whether the batch succeeded partially or failed.
+
+```python
+from papilio_api.errors import InvalidInputError
+from papilio_api.responses import ItemError
+from papilio_api.responses.pydantic import PartialResult
+
+issue = ItemError(("body", "items", 1), code="invalid_value")
+partial = PartialResult(data=[42], errors=[issue])
+failed = InvalidInputError.from_items([issue], code="no_items_accepted")
+```
+
+Use `item_errors(errors, "body", "items", suffix=("value",))` from
+`papilio_api.responses` with errors carrying a class-level string `code` and an
+integer or absent (`None`) `index`. An unindexed issue points at the collection.
+For keyed inputs, build an `ItemError` with the original key in the path.
+
+Pydantic partial results and validation issues omit missing display text.
+Plain dataclass and msgspec partial results encode a missing detail as null.
+A caller can still supply explicit public text.

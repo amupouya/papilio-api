@@ -1,9 +1,10 @@
-from typing import Generic, Literal, TypeVar
+from typing import Annotated, Generic, Literal, TypeVar
 
 from ._internal.envelope import ItemError
 
 try:
-    from pydantic import BaseModel, ConfigDict
+    from pydantic import BaseModel, ConfigDict, PlainSerializer
+    from typing_extensions import NotRequired, TypedDict
 except ModuleNotFoundError as error:
     if error.name != "pydantic":
         raise
@@ -22,11 +23,24 @@ class Result(BaseModel, Generic[_Item]):
     success: Literal[True] = True
 
 
+class _ItemDetails(TypedDict):
+    location: tuple[str | int, ...]
+    code: str
+    detail: NotRequired[str]
+
+
+def _item_details(error: ItemError) -> _ItemDetails:
+    result: _ItemDetails = {"location": error.location, "code": error.code}
+    if error.detail is not None:
+        result["detail"] = error.detail
+    return result
+
+
 class PartialResult(BaseModel, Generic[_Item]):
     """The completed results and the failures of independently processed items."""
 
     data: _Item
-    errors: list[ItemError]
+    errors: list[Annotated[ItemError, PlainSerializer(_item_details)]]
     success: Literal[True] = True
 
 
@@ -48,7 +62,7 @@ class Page(BaseModel, Generic[_Item, _Meta]):
 
 class _ValidationIssue(BaseModel):
     location: tuple[str | int, ...]
-    detail: str
+    detail: str | None = None
     code: str | None = None
 
 

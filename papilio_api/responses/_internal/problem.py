@@ -6,7 +6,7 @@ class ValidationIssueDetails(TypedDict):
     """Public location and message for one failed input rule."""
 
     location: tuple[str | int, ...]
-    detail: str
+    detail: NotRequired[str]
     code: NotRequired[str]
 
 
