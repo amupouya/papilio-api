@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "papilio-api"
-version = "0.2.0"
+version = "0.2.1"
 description = "Typed HTTP API tools for modular Python applications"
 readme = "README.md"
 license = "MIT"
@@ -29,6 +29,7 @@ Issues = "https://github.com/amupouya/papilio-api/issues"
 papilio-fastapi = "papilio_api._cli.fastapi:main"
 
 [project.optional-dependencies]
+search = ["papilio-tools>=0.4.1,<0.5"]
 fastapi = ["fastapi>=0.165.2,<1"]
 fastapi-cli = ["papilio-api[fastapi]", "fastapi-cli>=0.0.34,<0.1", "papilio-cli>=0.1.0,<0.2"]
 fastapi-cursor = ["papilio-api[fastapi]", "cryptography>=51.0.1,<52"]
@@ -41,13 +42,13 @@ litestar-dishka = ["papilio-api[litestar]", "dishka>=1.10.1,<2"]
 litestar-rate-limit = ["papilio-api[litestar,rate-limit]"]
 litestar-telemetry = ["papilio-api[litestar]", "litestar[opentelemetry]>=2.25,<3"]
 msgspec = ["msgspec>=0.23,<1"]
-pydantic = ["pydantic>=2.9,<3"]
+pydantic = ["pydantic>=2.9,<3", "typing-extensions>=4.12,<5"]
 rate-limit = ["limits>=5.8,<6"]
 rate-limit-redis = ["papilio-api[rate-limit]", "papilio-redis>=0.1.0,<0.2"]
 
 [dependency-groups]
 build = ["build>=1.2,<2", "twine>=6,<8"]
-test = ["httpx>=0.29,<1", "pytest>=9,<10"]
+test = ["papilio-tools>=0.4.1,<0.5", "httpx>=0.29,<1", "pytest>=9,<10"]
 dev = [
     { include-group = "test" },
     { include-group = "build" },

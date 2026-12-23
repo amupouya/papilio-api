@@ -22,7 +22,7 @@ your application already runs.
 | HTTP behavior | [Uploads](fastapi/files.md), [ETags](fastapi/conditional.md), [route lifecycle](fastapi/lifecycle.md) | [Uploads, ETags, and route lifecycle](litestar/http-tools.md) |
 | Running and testing | [CLI](fastapi/cli.md), [middleware](fastapi/middleware.md), [operations](fastapi/operations.md) | [CLI](litestar/README.md#native-cli-and-http-methods) and [operations](litestar/operations.md) |
 
-Use the shared [validation types](validation.md), [response models](responses.md),
+Use the shared [search metadata](search.md), [validation types](validation.md), [response models](responses.md),
 and [HTTP errors](errors.md) with the model engine and framework you selected.
 
 Use the [rate-limit policies](rate-limit.md) with FastAPI or Litestar.
